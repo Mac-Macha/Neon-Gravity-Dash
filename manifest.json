@@ -1,7 +1,7 @@
 {
   "name": "Neon Gravity Dash",
   "short_name": "Neon Dash",
-  "description": "High-speed synthwave gravity-flipping arcade runner for YouTube Playables.",
+  "description": "High-speed synthwave gravity-flipping arcade runner.",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "landscape",

@@ -4,19 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#00f0ff">
-    <title>Neon Gravity Dash - YouTube Playables</title>
-    <!-- App Icons & Favicons (YouTube Playables & Browser Tabs) -->
+    <title>Neon Gravity Dash</title>
+    <!-- App Icons & Favicons -->
     <link rel="icon" href="./favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
     <link rel="manifest" href="./manifest.json">
-    <link rel="stylesheet" href="./style.css?v=20">
-    <!-- CrazyGames HTML5 SDK v3 & Integration Layer -->
-    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
-    <script src="./crazygames_sdk.js?v=20"></script>
-    <!-- YouTube Playables SDK Integration (100% Offline Self-Contained) -->
-    <script src="./ytgame_sdk.js?v=20"></script>
+    <link rel="stylesheet" href="./style.css?v=21">
+    <!-- YouTube Playables SDK Integration (Offline Self-Contained) -->
+    <script src="./ytgame_sdk.js?v=21"></script>
 </head>
 <body>
     <div id="game-container">
@@ -72,74 +69,75 @@
             <div class="banner-reward">⚡ CHRONO SLOW-MO REFILLED</div>
         </div>
 
-        <!-- Start Screen -->
-        <div id="startScreen" class="overlay-screen active">
-            <div class="title-header">
-                <img src="./icon-badge.png" alt="Neon Gravity Dash Icon" class="game-app-icon">
-                <div class="title-container">
-                    <h1 class="glow-title">NEON GRAVITY</h1>
-                    <h2 class="sub-title">D A S H</h2>
+        <!-- Streamlined Start Screen (Zero Scrollbar, Live Track Visible) -->
+        <div id="startScreen" class="overlay-screen start-overlay active">
+            <div class="start-hero">
+                <div class="title-header">
+                    <img src="./icon-badge.png" alt="Neon Gravity Dash Icon" class="game-app-icon">
+                    <div class="title-container">
+                        <h1 class="glow-title">NEON GRAVITY</h1>
+                        <h2 class="sub-title">D A S H</h2>
+                    </div>
+                </div>
+
+                <!-- Compact Telemetry Strip -->
+                <div class="pilot-telemetry-bar compact-telemetry">
+                    <div class="telemetry-pill rank-pill">
+                        <span class="pill-label">RANK</span>
+                        <span id="startPilotRank" class="pill-val rank-color">C • CADET</span>
+                    </div>
+                    <div class="telemetry-pill best-pill">
+                        <span class="pill-label">BEST</span>
+                        <span id="startBestScore" class="pill-val gold-color">0</span>
+                    </div>
+                    <div class="telemetry-pill orb-pill">
+                        <span class="pill-label">ORBS</span>
+                        <span class="pill-val orb-color"><span id="startOrbBank">0</span> ⚡</span>
+                    </div>
+                </div>
+
+                <!-- Primary Launch Controls -->
+                <div class="menu-btn-group">
+                    <button id="playBtn" class="neon-btn pulse sheen-btn">▶ PLAY NOW</button>
+                    <button id="openHangarBtn" class="neon-btn secondary">🚀 HANGAR</button>
+                    <button id="tutorialBtn" class="neon-btn secondary icon-pill-btn" aria-label="Controls Guide">?</button>
+                </div>
+
+                <div class="quick-controls-hint">
+                    <span><kbd>SPACE</kbd> / <kbd>TAP</kbd> Flip Gravity</span>
+                    <span>•</span>
+                    <span><kbd>↑</kbd> <kbd>↓</kbd> Steer Rails</span>
+                    <span>•</span>
+                    <span><kbd>E</kbd> / <kbd>⏳</kbd> Slow-Mo</span>
                 </div>
             </div>
-            <p class="tagline">Non-Stop Acceleration • 3D Rush Barriers • Dynamic Synthwave</p>
-            <div id="startMotivation" class="motivation-banner">✨ BELIEVE IN YOUR REFLEXES — YOU'RE UNSTOPPABLE TODAY!</div>
+        </div>
 
-            <!-- Pilot Rank & Telemetry Bar -->
-            <div class="pilot-telemetry-bar">
-                <div class="telemetry-pill rank-pill">
-                    <span class="pill-label">PILOT RANK</span>
-                    <span id="startPilotRank" class="pill-val rank-color">C • CADET</span>
-                </div>
-                <div class="telemetry-pill best-pill">
-                    <span class="pill-label">BEST RECORD</span>
-                    <span id="startBestScore" class="pill-val gold-color">0</span>
-                </div>
-                <div class="telemetry-pill orb-pill">
-                    <span class="pill-label">ORB BANK</span>
-                    <span class="pill-val orb-color"><span id="startOrbBank">0</span> ⚡</span>
-                </div>
-            </div>
-
-            <!-- Active Pilot Mission Strip -->
-            <div id="missionBanner" class="mission-banner">🎯 MISSION: COLLECT 12 ORBS (0/12) • REWARD: +30 ⚡</div>
-
-            <!-- 2-Column Cyber Command Grid -->
-            <div class="menu-grid">
-                <!-- Left: Flight Controls -->
-                <div class="instructions-card">
-                    <div class="panel-header">⚡ FLIGHT CONTROLS</div>
-                    <div class="control-tip">
-                        <span class="key-icon">↑ / TAP TOP</span>
-                        <span class="tip-text">Snap UP to Ceiling Rail</span>
+        <!-- Hangar, Trails & Mission Drawer Overlay -->
+        <div id="hangarOverlay" class="overlay-screen hidden">
+            <div class="cyber-modal hangar-modal">
+                <div class="modal-header-row">
+                    <div>
+                        <div class="modal-eyebrow">✦ PILOT LOADOUT</div>
+                        <h2 class="screen-title hangar-title">CYBER HANGAR</h2>
                     </div>
-                    <div class="control-tip">
-                        <span class="key-icon">↓ / TAP BOTTOM</span>
-                        <span class="tip-text">Snap DOWN to Floor Rail</span>
-                    </div>
-                    <div class="control-tip">
-                        <span class="key-icon">SPACE / CLICK</span>
-                        <span class="tip-text">Flip Gravity Instantly</span>
-                    </div>
-                    <div class="control-tip">
-                        <span class="key-icon">SHIFT / E / ⏳</span>
-                        <span class="tip-text">Chrono Slow-Mo Ability</span>
-                    </div>
+                    <button id="closeHangarBtn" class="icon-btn small-close-btn" aria-label="Close Hangar">✕</button>
                 </div>
 
-                <!-- Right: Cyber Craft Hangar & Trail Shop -->
+                <div id="missionBanner" class="mission-banner">🎯 MISSION: COLLECT 12 ORBS (0/12) • REWARD: +30 ⚡</div>
+
                 <div class="skin-selector-container">
-                    <div class="panel-header">✦ CYBER CRAFT HANGAR ✦</div>
+                    <div class="panel-header">✦ SELECT CRAFT ✦</div>
                     <div class="skin-carousel">
                         <button id="prevSkinBtn" class="skin-nav-btn" aria-label="Previous Skin">◀</button>
                         <div id="activeSkinCard" class="active-skin-card">
-                            <canvas id="skinCanvas" width="46" height="46"></canvas>
+                            <canvas id="skinCanvas" width="54" height="54"></canvas>
                             <div id="skinName" class="skin-name">NEON VIPER</div>
-                            <div id="skinTrait" class="skin-trait">Agile Diamond • Twin Lasers</div>
+                            <div id="skinTrait" class="skin-trait">Agile Delta • Rapid Flip</div>
                         </div>
                         <button id="nextSkinBtn" class="skin-nav-btn" aria-label="Next Skin">▶</button>
                     </div>
 
-                    <!-- Engine Trail Shop Row -->
                     <div class="trail-shop-row">
                         <button id="prevTrailBtn" class="trail-nav-btn" aria-label="Previous Trail">◀</button>
                         <div class="trail-info">
@@ -149,11 +147,10 @@
                         <button id="nextTrailBtn" class="trail-nav-btn" aria-label="Next Trail">▶</button>
                     </div>
                 </div>
-            </div>
 
-            <div class="menu-btn-group">
-                <button id="playBtn" class="neon-btn pulse sheen-btn">🚀 PLAY NOW</button>
-                <button id="tutorialBtn" class="neon-btn secondary">📖 HOW TO PLAY</button>
+                <div class="button-group" style="margin-top: 14px;">
+                    <button id="hangarPlayBtn" class="neon-btn sheen-btn">▶ LAUNCH RUN</button>
+                </div>
             </div>
         </div>
 
@@ -329,8 +326,11 @@
         </div>
     </div>
 
+    <!-- CrazyGames HTML5 SDK v3 & Integration Layer (loaded after body exists) -->
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+    <script src="./crazygames_sdk.js?v=21"></script>
     <!-- Game Scripts -->
-    <script src="./sound.js?v=20"></script>
-    <script src="./game.js?v=20"></script>
+    <script src="./sound.js?v=21"></script>
+    <script src="./game.js?v=21"></script>
 </body>
 </html>

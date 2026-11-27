@@ -79,6 +79,10 @@ window.GameEngine = (function () {
     const pauseLevelEl = document.getElementById("pauseLevel");
     const menuFromPauseBtn = document.getElementById("menuFromPauseBtn");
     const hangarBtn = document.getElementById("hangarBtn");
+    const openHangarBtn = document.getElementById("openHangarBtn");
+    const closeHangarBtn = document.getElementById("closeHangarBtn");
+    const hangarOverlay = document.getElementById("hangarOverlay");
+    const hangarPlayBtn = document.getElementById("hangarPlayBtn");
     const runRankBadgeEl = document.getElementById("runRankBadge");
     const runRankLetterEl = document.getElementById("runRankLetter");
     const finalLevelEl = document.getElementById("finalLevel");
@@ -142,9 +146,14 @@ window.GameEngine = (function () {
     const player = {
         x: 120,
         y: 0,
-        size: 32,
+        vy: 0,
+        gravityDir: 1,
+        grounded: true,
+        flipsCount: 0,
+        size: 34,
         hitRadius: 9.5,
         isCeiling: false,
+        flipScale: 1,
         angle: 0,
         targetAngle: 0,
         flipSquash: 0,
@@ -162,11 +171,18 @@ window.GameEngine = (function () {
     // Entities
     let obstacles = [];
     let collectibles = [];
+    let platforms = [];
+    let railGaps = [];
+    let boostGates = [];
     let particles = [];
     let backgroundStars = [];
+    let bgMountains = [];
+    let bgCity = [];
     let floatingTexts = [];
     let spawnTimer = 0;
     let lastObstacleX = 0;
+    let onboardingTimer = 0;
+    let turboBoostTimer = 0;
 
     // ==========================================
     // CYBER CRAFT SKINS SYSTEM (Unique Mechanical Perks)
@@ -251,9 +267,11 @@ window.GameEngine = (function () {
     }
 
     function drawSkinPreview() {
-        if (!skinCtx) return;
-        skinCtx.clearRect(0, 0, 46, 46);
-        drawPlayerCraft(skinCtx, 23, 23, 0, 23, false, false, activeTheme, SKINS[currentSkinIndex].id);
+        if (!skinCtx || !skinCanvas) return;
+        const w = skinCanvas.width;
+        const h = skinCanvas.height;
+        skinCtx.clearRect(0, 0, w, h);
+        drawPlayerCraft(skinCtx, w / 2, h / 2, 0, Math.min(w, h) * 0.52, false, false, activeTheme, SKINS[currentSkinIndex].id, 1);
     }
 
     // ==========================================
@@ -505,6 +523,17 @@ window.GameEngine = (function () {
         invulnerableTimer = 0;
         screenShake = 0;
         activeTheme = CORE_THEMES[0];
+        obstacles = [];
+        collectibles = [];
+        platforms = [];
+        railGaps = [];
+        boostGates = [];
+        player.isCeiling = false;
+        player.gravityDir = 1;
+        player.flipScale = 1;
+        player.angle = 0;
+        player.vy = 0;
+        player.grounded = true;
         if (document.activeElement && typeof document.activeElement.blur === "function") {
             document.activeElement.blur();
         }
@@ -512,10 +541,29 @@ window.GameEngine = (function () {
         pauseScreen.classList.add("hidden");
         gameOverScreen.classList.remove("active");
         gameOverScreen.classList.add("hidden");
+        if (hangarOverlay) {
+            hangarOverlay.classList.remove("active");
+            hangarOverlay.classList.add("hidden");
+        }
+        if (hud) hud.classList.add("hidden");
         startScreen.classList.remove("hidden");
         startScreen.classList.add("active");
         refreshHangarUI();
         drawSkinPreview();
+    }
+
+    function openHangar() {
+        if (!hangarOverlay) return;
+        refreshHangarUI();
+        drawSkinPreview();
+        hangarOverlay.classList.remove("hidden");
+        hangarOverlay.classList.add("active");
+    }
+
+    function closeHangar() {
+        if (!hangarOverlay) return;
+        hangarOverlay.classList.remove("active");
+        hangarOverlay.classList.add("hidden");
     }
 
     // ==========================================
@@ -737,6 +785,31 @@ window.GameEngine = (function () {
                 alpha: Math.random() * 0.7 + 0.2
             });
         }
+
+        // Parallax Synthwave Mountains & Cyberpunk Skyline Silhouettes
+        bgMountains = [];
+        const totalSpan = Math.max(1600, width + 500);
+        for (let mx = 0; mx < totalSpan; mx += 110) {
+            bgMountains.push({
+                x: mx,
+                w: 140 + ((mx * 17) % 90),
+                h: 55 + ((mx * 31) % 75)
+            });
+        }
+        bgCity = [];
+        for (let bx = 0; bx < totalSpan; ) {
+            const bw = 38 + ((bx * 23) % 44);
+            const bh = 42 + ((bx * 47) % 105);
+            bgCity.push({
+                x: bx,
+                w: bw,
+                h: bh,
+                spire: (bx % 3 === 0),
+                winCols: Math.max(2, Math.floor((bw - 10) / 10)),
+                seed: (bx * 13) % 7
+            });
+            bx += bw + 6;
+        }
     }
 
     function spawnParticle(x, y, vx, vy, size, color, life = 1.0, decay = 0.05) {
@@ -753,15 +826,15 @@ window.GameEngine = (function () {
         floatingTexts.push({ x, y, text, color, life, vy });
     }
 
-    // Directional Movement (Instant response + Anti-double-trigger guard)
+    // Directional Movement (Instant gravity-accelerated response + Mid-air flip support)
     function goToCeiling() {
         if (state !== "PLAYING") return;
-        if (!player.isCeiling) flipGravity();
+        if (player.gravityDir !== -1) flipGravity(-1);
     }
 
     function goToFloor() {
         if (state !== "PLAYING") return;
-        if (player.isCeiling) flipGravity();
+        if (player.gravityDir !== 1) flipGravity(1);
     }
 
     function toggleGravity() {
@@ -772,10 +845,15 @@ window.GameEngine = (function () {
         flipGravity();
     }
 
-    function flipGravity() {
-        player.isCeiling = !player.isCeiling;
+    function flipGravity(forceDir) {
+        const nextDir = (typeof forceDir === "number") ? (forceDir < 0 ? -1 : 1) : -player.gravityDir;
+        player.gravityDir = nextDir;
+        player.isCeiling = (nextDir < 0);
         player.targetAngle = player.isCeiling ? Math.PI : 0;
+        player.grounded = false;
+        player.vy = nextDir * 7.8; // Crisp instant impulse followed by gravity acceleration
         player.flipSquash = 1.0;
+        player.flipsCount++;
         window.SoundManager.playFlip(player.isCeiling);
 
         for (let i = 0; i < 10; i++) {
@@ -783,7 +861,7 @@ window.GameEngine = (function () {
                 player.x,
                 player.y,
                 (Math.random() - 0.5) * 6 - 2,
-                (player.isCeiling ? -1 : 1) * (Math.random() * 6 + 3),
+                (player.isCeiling ? 1 : -1) * (Math.random() * 6 + 3),
                 Math.random() * 4 + 2,
                 player.isCeiling ? "#ff0077" : activeTheme.rail,
                 1.0,
@@ -998,10 +1076,20 @@ window.GameEngine = (function () {
 
         obstacles = [];
         collectibles = [];
+        platforms = [];
+        railGaps = [];
+        boostGates = [];
         particles = [];
         floatingTexts = [];
+        onboardingTimer = 5.5;
+        turboBoostTimer = 0;
 
         player.isCeiling = false;
+        player.gravityDir = 1;
+        player.grounded = true;
+        player.vy = 0;
+        player.flipsCount = 0;
+        player.flipScale = 1;
         player.targetAngle = 0;
         player.angle = 0;
         player.flipSquash = 0;
@@ -1010,6 +1098,11 @@ window.GameEngine = (function () {
 
         startScreen.classList.remove("active");
         startScreen.classList.add("hidden");
+        if (hud) hud.classList.remove("hidden");
+        if (hangarOverlay) {
+            hangarOverlay.classList.remove("active");
+            hangarOverlay.classList.add("hidden");
+        }
         pauseScreen.classList.remove("active");
         pauseScreen.classList.add("hidden");
         gameOverScreen.classList.remove("active");
@@ -1049,6 +1142,7 @@ window.GameEngine = (function () {
 
     function getObstacleCauseLabel(obs) {
         if (!obs) return "CRITICAL COLLISION";
+        if (obs.type === "gap") return "FELL INTO VOID BREACH";
         if (obs.type === "partition") return "HIT LASER GATE";
         if (obs.type === "diamond") return "HIT EMP SPIKE MINE";
         if (obs.type === "crusher") return "HIT HYDRAULIC CRUSHER";
@@ -1266,21 +1360,21 @@ window.GameEngine = (function () {
         const trackHeight = floorY - ceilingY;
         const levelOscBoost = Math.min(0.085, (currentLevel - 1) * 0.008);
 
-        // Clean Level-by-Level Obstacle Unlocks (Classic starters in Level 1; new threats unlock each level!)
+        // Clean Level-by-Level Obstacle & Track Feature Unlocks
         let options;
         if (currentLevel === 1) {
-            options = ["block", "partition", "diamond"];
+            options = ["block", "partition", "diamond", "platform_run", "rail_gap", "boost_gate"];
         } else if (currentLevel === 2) {
-            options = ["block", "partition", "diamond", "dual_block", "zig_gauntlet"];
+            options = ["block", "partition", "diamond", "dual_block", "zig_gauntlet", "platform_run", "rail_gap", "boost_gate"];
         } else if (currentLevel === 3) {
-            options = ["block", "partition", "diamond", "dual_block", "zig_gauntlet", "drone"];
+            options = ["block", "partition", "diamond", "dual_block", "zig_gauntlet", "drone", "platform_run", "rail_gap", "boost_gate"];
         } else if (currentLevel === 4) {
-            options = ["partition", "diamond", "dual_block", "zig_gauntlet", "drone", "crusher", "stagger_mines"];
+            options = ["partition", "diamond", "dual_block", "zig_gauntlet", "drone", "crusher", "stagger_mines", "platform_run", "rail_gap", "boost_gate"];
         } else if (currentLevel === 5) {
-            options = ["partition", "dual_block", "zig_gauntlet", "drone", "crusher", "stagger_mines", "pincer", "dual_crushers"];
+            options = ["partition", "dual_block", "zig_gauntlet", "drone", "crusher", "stagger_mines", "pincer", "dual_crushers", "platform_run", "rail_gap", "boost_gate"];
         } else {
-            // Level 6+: All advanced hazards + Swarm Corridor & Apex Master Gauntlet (no easy solo blocks!)
-            options = ["partition", "zig_gauntlet", "drone", "crusher", "stagger_mines", "pincer", "dual_crushers", "swarm_corridor", "apex_gauntlet"];
+            // Level 6+: All advanced hazards + Swarm Corridor, Platforms, Rail Gaps & Apex Master Gauntlet
+            options = ["partition", "zig_gauntlet", "drone", "crusher", "stagger_mines", "pincer", "dual_crushers", "swarm_corridor", "apex_gauntlet", "platform_run", "rail_gap", "boost_gate"];
         }
 
         // Anti-repetition pick
@@ -1630,7 +1724,71 @@ window.GameEngine = (function () {
             collectibles.push({ x: spawnX + spacing, y: firstTop ? floorY - 35 : ceilingY + 35, radius: 11, pulse: 0 });
             collectibles.push({ x: spawnX + spacing * 3, y: firstTop ? floorY - 35 : ceilingY + 35, radius: 11, pulse: 0 });
         }
-        // 12. Floating Rotating Spiked EMP Mine
+        // 12. Elevated Neon Mid-Track Platform Run (Ride Top OR Underside!)
+        else if (choice === "platform_run") {
+            const pWidth = Math.min(250, Math.max(180, width * 0.22));
+            const pY = ceilingY + trackHeight * (Math.random() < 0.5 ? 0.44 : 0.56);
+            const onTop = Math.random() < 0.5;
+            platforms.push({
+                x: spawnX + pWidth * 0.35,
+                y: pY,
+                width: pWidth,
+                height: 14
+            });
+            // Optional rail block directly below/above to reward landing on platform
+            obstacles.push({
+                type: "block",
+                x: spawnX + pWidth * 0.35,
+                y: onTop ? floorY : ceilingY,
+                width: 40,
+                height: Math.min(48, Math.max(32, trackHeight * 0.2)),
+                depth: 14,
+                isCeiling: !onTop
+            });
+            for (let i = 0; i < 3; i++) {
+                collectibles.push({
+                    x: spawnX + pWidth * 0.1 + i * 52,
+                    y: pY + (onTop ? -26 : 26),
+                    radius: 11,
+                    pulse: i * 0.5
+                });
+            }
+            lastObstacleX = spawnX + pWidth * 0.7;
+        }
+        // 13. Void Rail Breach Gap (Forces flip away from broken rail!)
+        else if (choice === "rail_gap") {
+            const onCeiling = Math.random() < 0.5;
+            const gapWidth = Math.min(210, Math.max(130, gameSpeed * 17));
+            railGaps.push({
+                x: spawnX + gapWidth * 0.3,
+                width: gapWidth,
+                isCeiling: onCeiling
+            });
+            for (let i = 0; i < 3; i++) {
+                collectibles.push({
+                    x: spawnX + gapWidth * 0.1 + i * 48,
+                    y: onCeiling ? (floorY - 34) : (ceilingY + 34),
+                    radius: 11,
+                    pulse: i * 0.4
+                });
+            }
+            lastObstacleX = spawnX + gapWidth * 0.65;
+        }
+        // 14. Turbo Overdrive Boost Ring
+        else if (choice === "boost_gate") {
+            const gateY = ceilingY + trackHeight * (0.28 + Math.random() * 0.44);
+            boostGates.push({
+                x: spawnX,
+                y: gateY,
+                radius: 26,
+                collected: false,
+                pulse: 0
+            });
+            collectibles.push({ x: spawnX + 60, y: gateY, radius: 11, pulse: 0 });
+            collectibles.push({ x: spawnX + 108, y: gateY, radius: 11, pulse: 0.4 });
+            lastObstacleX = spawnX + 110;
+        }
+        // 15. Floating Rotating Spiked EMP Mine
         else {
             obstacles.push({
                 type: "diamond",
@@ -1666,7 +1824,27 @@ window.GameEngine = (function () {
 
         if (state !== "PLAYING") {
             if (state === "MENU") {
-                player.y = (floorY - player.size / 2) + Math.sin(Date.now() / 240) * 6;
+                const menuSpeed = 3.2 * dtScale;
+                gridScrollOffset = (gridScrollOffset + menuSpeed * 2.1) % 55;
+                for (let m of bgMountains) {
+                    m.x -= menuSpeed * 0.14;
+                    if (m.x + m.w < -40) m.x += Math.max(1600, width + 500);
+                }
+                for (let b of bgCity) {
+                    b.x -= menuSpeed * 0.32;
+                    if (b.x + b.w < -40) b.x += Math.max(1600, width + 500);
+                }
+                for (let sl of speedLines) {
+                    sl.x -= menuSpeed * 1.3;
+                    if (sl.x + sl.len < 0) sl.x = width + sl.len;
+                }
+                player.y = (floorY - player.size / 2) + Math.sin(Date.now() / 240) * 5;
+                for (let t of player.trail) {
+                    t.x -= menuSpeed * 1.2;
+                    t.alpha -= 0.08 * dtScale;
+                }
+                player.trail.unshift({ x: player.x - 14, y: player.y, alpha: 0.65, isHyper: false });
+                while (player.trail.length > 10) player.trail.pop();
                 drawSkinPreview();
             }
             if (state === "GAMEOVER") {
@@ -1688,11 +1866,18 @@ window.GameEngine = (function () {
             return;
         }
 
+        if (onboardingTimer > 0) {
+            onboardingTimer = Math.max(0, onboardingTimer - dtSec);
+        }
+        if (turboBoostTimer > 0) {
+            turboBoostTimer = Math.max(0, turboBoostTimer - dtSec);
+        }
+
         // Smooth Chrono Slow-Mo & Hyper Overdrive Speed Easing
         const targetTimeScale = isSlowMo ? 0.5 : 1.0;
         timeScale += (targetTimeScale - timeScale) * (1 - Math.pow(0.82, dtScale));
 
-        const targetHyperScale = isHyper ? 1.75 : 1.0;
+        const targetHyperScale = isHyper ? 1.75 : (turboBoostTimer > 0 ? 1.25 : 1.0);
         hyperScale += (targetHyperScale - hyperScale) * (1 - Math.pow(0.84, dtScale));
 
         if (isSlowMo) {
@@ -1714,6 +1899,17 @@ window.GameEngine = (function () {
         const activePerk = getActivePerk();
         distanceTraveled += effectiveSpeed;
         gridScrollOffset = (gridScrollOffset + effectiveSpeed * 2.1) % 55;
+
+        const parallaxSpan = Math.max(1600, width + 500);
+        for (let m of bgMountains) {
+            m.x -= effectiveSpeed * 0.14;
+            if (m.x + m.w < -40) m.x += parallaxSpan;
+        }
+        for (let b of bgCity) {
+            b.x -= effectiveSpeed * 0.34;
+            if (b.x + b.w < -40) b.x += parallaxSpan;
+        }
+
         score += (isHyper ? 3.0 : 1.0) * multiplier * activePerk.scoreMult * 0.16 * dtScale * timeScale * hyperScale;
         advanceMissionProgress("score", Math.floor(score), true);
 
@@ -1743,10 +1939,133 @@ window.GameEngine = (function () {
             }
         }
 
-        // Frame-Rate-Independent Rail Snapping & Flip Squash
-        const targetY = player.isCeiling ? (ceilingY + player.size / 2) : (floorY - player.size / 2);
-        player.y += (targetY - player.y) * (1 - Math.pow(1 - activePerk.flipRate, dtScale));
-        player.angle += (player.targetAngle - player.angle) * (1 - Math.pow(1 - 0.34, dtScale));
+        // Scroll Platforms, Rail Gaps & Boost Gates
+        for (let i = platforms.length - 1; i >= 0; i--) {
+            platforms[i].x -= effectiveSpeed;
+            if (platforms[i].x + platforms[i].width < -120) platforms.splice(i, 1);
+        }
+        for (let i = railGaps.length - 1; i >= 0; i--) {
+            railGaps[i].x -= effectiveSpeed;
+            if (railGaps[i].x + railGaps[i].width < -120) railGaps.splice(i, 1);
+        }
+        for (let i = boostGates.length - 1; i >= 0; i--) {
+            const g = boostGates[i];
+            g.x -= effectiveSpeed;
+            g.pulse += 0.12 * dtScale;
+            if (!g.collected && Math.hypot(player.x - g.x, player.y - g.y) < g.radius + player.hitRadius + 10) {
+                g.collected = true;
+                const boostPts = 150 * multiplier;
+                score += boostPts;
+                turboBoostTimer = 0.65;
+                window.SoundManager.playNearMiss();
+                pushFloatingText(g.x, g.y - 20, `⚡ TURBO +${boostPts}`, "#00ff88", 1.1, -1.6);
+                if (!isHyper) {
+                    feverEnergy = Math.min(100, feverEnergy + 22);
+                    if (feverEnergy >= 100) triggerHyperdrive();
+                }
+                for (let k = 0; k < 10; k++) {
+                    spawnParticle(g.x, g.y, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, 3.5, "#00ff88", 1.0, 0.06);
+                }
+            }
+            if (g.x < -80 || g.collected) boostGates.splice(i, 1);
+        }
+
+        // True Snappy Gravity Physics + Mid-Track Platform Landing & Void Gap Detection
+        const prevY = player.y;
+        const wasGrounded = player.grounded;
+        const gravAccel = 2.75 * (0.88 + (activePerk.flipRate - 0.36) * 2.0);
+        player.vy += player.gravityDir * gravAccel * dtScale;
+        player.vy = Math.max(-27, Math.min(27, player.vy));
+        player.y += player.vy * dtScale;
+        player.grounded = false;
+
+        // 1. Check Mid-Track Platforms (Land on top if falling down, underside if rising up)
+        for (let p of platforms) {
+            if (player.x + player.hitRadius >= p.x - p.width / 2 && player.x - player.hitRadius <= p.x + p.width / 2) {
+                const topSurface = p.y - p.height / 2 - player.size / 2;
+                const botSurface = p.y + p.height / 2 + player.size / 2;
+                if (player.gravityDir > 0 && prevY <= topSurface + 12 && player.y >= topSurface) {
+                    player.y = topSurface;
+                    player.vy = 0;
+                    player.grounded = true;
+                    break;
+                } else if (player.gravityDir < 0 && prevY >= botSurface - 12 && player.y <= botSurface) {
+                    player.y = botSurface;
+                    player.vy = 0;
+                    player.grounded = true;
+                    break;
+                }
+            }
+        }
+
+        // 2. Check Floor & Ceiling Rails (Unless over an active Void Breach Gap!)
+        if (!player.grounded) {
+            const floorLimit = floorY - player.size / 2;
+            const ceilLimit = ceilingY + player.size / 2;
+
+            if (player.gravityDir > 0 && player.y >= floorLimit) {
+                const overFloorGap = !isHyper && railGaps.some(
+                    g => !g.isCeiling && player.x > (g.x - g.width / 2 + 10) && player.x < (g.x + g.width / 2 - 10)
+                );
+                if (!overFloorGap) {
+                    player.y = floorLimit;
+                    player.vy = 0;
+                    player.grounded = true;
+                }
+            } else if (player.gravityDir < 0 && player.y <= ceilLimit) {
+                const overCeilGap = !isHyper && railGaps.some(
+                    g => g.isCeiling && player.x > (g.x - g.width / 2 + 10) && player.x < (g.x + g.width / 2 - 10)
+                );
+                if (!overCeilGap) {
+                    player.y = ceilLimit;
+                    player.vy = 0;
+                    player.grounded = true;
+                }
+            }
+        }
+
+        // Landing sparks when touching any rail or platform
+        if (player.grounded && !wasGrounded) {
+            for (let k = 0; k < 5; k++) {
+                spawnParticle(
+                    player.x,
+                    player.y + (player.gravityDir * player.size * 0.42),
+                    -Math.random() * 4 - 1,
+                    -player.gravityDir * (Math.random() * 2.5 + 0.5),
+                    2.5,
+                    player.isCeiling ? "#ff0077" : activeTheme.rail,
+                    0.85,
+                    0.09
+                );
+            }
+        }
+
+        // 3. Handle Falling Through a Void Breach Gap
+        if (player.y < ceilingY - 30 || player.y > floorY + 30) {
+            const fellTop = player.y < ceilingY;
+            if (isHyper) {
+                player.gravityDir = fellTop ? 1 : -1;
+                player.isCeiling = player.gravityDir < 0;
+                player.targetAngle = player.isCeiling ? Math.PI : 0;
+                player.y = fellTop ? (ceilingY + player.size / 2) : (floorY - player.size / 2);
+                player.vy = 0;
+            } else {
+                takeDamage({ type: "gap" });
+                if (lives <= 0) return;
+                player.gravityDir = fellTop ? 1 : -1;
+                player.isCeiling = player.gravityDir < 0;
+                player.targetAngle = player.isCeiling ? Math.PI : 0;
+                player.y = player.isCeiling ? (ceilingY + player.size / 2) : (floorY - player.size / 2);
+                player.vy = 0;
+                player.grounded = true;
+            }
+        }
+
+        // Smooth visual craft tilt based on vertical velocity + upright/inverted vertical flip scale
+        const pitchTilt = Math.max(-0.35, Math.min(0.35, player.vy * 0.015));
+        player.angle += (pitchTilt - player.angle) * (1 - Math.pow(1 - 0.34, dtScale));
+        const targetFlipScale = player.isCeiling ? -1 : 1;
+        player.flipScale += (targetFlipScale - player.flipScale) * (1 - Math.pow(1 - 0.36, dtScale));
         if (player.flipSquash > 0.01) player.flipSquash *= Math.pow(0.82, dtScale);
         else player.flipSquash = 0;
 
@@ -2041,44 +2360,144 @@ window.GameEngine = (function () {
     }
 
     // ==========================================
-    // 5 CYBER CRAFT AVATARS RENDERER
+    // PARALLAX SYNTHWAVE MOUNTAINS & CYBER CITY SKYLINE
     // ==========================================
-    function drawPlayerCraft(c, x, y, angle, size, hyper, slow, theme, skinId) {
+    function drawParallaxSkyline(theme) {
+        const baseLine = floorY;
+        const ceilLine = ceilingY;
+        const midTrack = (ceilLine + baseLine) * 0.5;
+
+        // 1. Distant Mountain Ridge Silhouette
+        ctx.save();
+        ctx.fillStyle = isSlowMo ? "rgba(8, 28, 52, 0.55)" : colorWithAlpha(theme.bgMid, "cc");
+        ctx.strokeStyle = colorWithAlpha(theme.accent, "44");
+        ctx.lineWidth = 1.4;
+        for (let m of bgMountains) {
+            ctx.beginPath();
+            ctx.moveTo(m.x, baseLine);
+            ctx.lineTo(m.x + m.w * 0.5, baseLine - m.h);
+            ctx.lineTo(m.x + m.w, baseLine);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // 2. Nearer Cyberpunk Megacity Skyline + Neon Windows
+        for (let b of bgCity) {
+            const topY = baseLine - b.h;
+            ctx.fillStyle = "rgba(6, 9, 24, 0.86)";
+            ctx.fillRect(b.x, topY, b.w, b.h);
+
+            ctx.strokeStyle = colorWithAlpha(theme.rail, "38");
+            ctx.lineWidth = 1;
+            ctx.strokeRect(b.x, topY, b.w, b.h);
+
+            // Rooftop spire beacon
+            if (b.spire) {
+                ctx.beginPath();
+                ctx.moveTo(b.x + b.w * 0.5, topY);
+                ctx.lineTo(b.x + b.w * 0.5, topY - 14);
+                ctx.stroke();
+                ctx.fillStyle = b.seed % 2 === 0 ? "#ff0077" : theme.rail;
+                ctx.fillRect(b.x + b.w * 0.5 - 1.5, topY - 16, 3, 3);
+            }
+
+            // Lit cyber windows
+            ctx.fillStyle = (b.seed % 2 === 0) ? colorWithAlpha(theme.rail, "45") : "rgba(255, 0, 128, 0.30)";
+            for (let wy = topY + 8; wy < baseLine - 10; wy += 11) {
+                for (let wc = 0; wc < b.winCols; wc++) {
+                    if (((wc + Math.floor(wy)) + b.seed) % 3 !== 0) {
+                        ctx.fillRect(b.x + 6 + wc * 9, wy, 4, 5);
+                    }
+                }
+            }
+        }
+        ctx.restore();
+    }
+
+    // ==========================================
+    // 5 DETAILED CYBER CRAFT AVATARS RENDERER
+    // ==========================================
+    function drawPlayerCraft(c, x, y, angle, size, hyper, slow, theme, skinId, flipScale) {
         c.save();
         c.translate(x, y);
         c.rotate(angle);
+        c.scale(1, typeof flipScale === "number" ? flipScale : 1);
 
         const glowColor = hyper ? "#ffea00" : (slow ? "#00ffff" : theme.rail);
-        c.shadowBlur = hyper ? 28 : (slow ? 24 : 18);
+        const trimColor = hyper ? "#ffffff" : "#ff0077";
+        const hullDark = "#0d1b3e";
+        const hullMid = "#104578";
+        c.shadowBlur = hyper ? 26 : (slow ? 22 : 16);
         c.shadowColor = glowColor;
 
-        // 1. NEON VIPER (Precision diamond interceptor with wing trim)
+        // Animated Plasma Thruster Flame behind all craft
+        const flicker = 0.82 + Math.sin(Date.now() * 0.045) * 0.22;
+        const flameLen = size * (hyper ? 1.05 : 0.78) * flicker;
+        const flameGrad = c.createLinearGradient(-size * 0.35, 0, -size * 0.35 - flameLen, 0);
+        flameGrad.addColorStop(0, "#ffffff");
+        flameGrad.addColorStop(0.35, glowColor);
+        flameGrad.addColorStop(1, "rgba(0, 240, 255, 0)");
+        c.fillStyle = flameGrad;
+        c.beginPath();
+        c.moveTo(-size * 0.36, -size * 0.16);
+        c.lineTo(-size * 0.36 - flameLen, 0);
+        c.lineTo(-size * 0.36, size * 0.16);
+        c.closePath();
+        c.fill();
+
+        // 1. NEON VIPER (Cover-Art Sleek Cyan Delta Jet Fighter)
         if (skinId === "viper") {
-            c.fillStyle = glowColor;
-            c.strokeStyle = "#ffffff";
+            // Swept wings
+            c.fillStyle = hullMid;
+            c.strokeStyle = glowColor;
             c.lineWidth = 1.6;
             c.beginPath();
-            c.moveTo(size * 0.62, 0);
-            c.lineTo(0, -size * 0.50);
-            c.lineTo(-size * 0.50, 0);
-            c.lineTo(0, size * 0.50);
+            c.moveTo(size * 0.68, 0);
+            c.lineTo(size * 0.05, -size * 0.24);
+            c.lineTo(-size * 0.42, -size * 0.56);
+            c.lineTo(-size * 0.52, -size * 0.44);
+            c.lineTo(-size * 0.34, -size * 0.18);
+            c.lineTo(-size * 0.48, 0);
+            c.lineTo(-size * 0.34, size * 0.18);
+            c.lineTo(-size * 0.52, size * 0.44);
+            c.lineTo(-size * 0.42, size * 0.56);
+            c.lineTo(size * 0.05, size * 0.24);
             c.closePath();
             c.fill();
             c.stroke();
 
-            // Sharp angular diamond cockpit core
-            c.fillStyle = "#ffffff";
+            // Bright neon fuselage spine
+            c.fillStyle = glowColor;
             c.beginPath();
-            c.moveTo(size * 0.28, 0);
-            c.lineTo(0, -size * 0.19);
-            c.lineTo(-size * 0.20, 0);
-            c.lineTo(0, size * 0.19);
+            c.moveTo(size * 0.72, 0);
+            c.lineTo(-size * 0.15, -size * 0.18);
+            c.lineTo(-size * 0.44, -size * 0.12);
+            c.lineTo(-size * 0.44, size * 0.12);
+            c.lineTo(-size * 0.15, size * 0.18);
             c.closePath();
             c.fill();
+
+            // Wingtip accents
+            c.fillStyle = "#ffcc00";
+            c.fillRect(-size * 0.48, -size * 0.54, size * 0.12, size * 0.09);
+            c.fillRect(-size * 0.48, size * 0.45, size * 0.12, size * 0.09);
+
+            // Magenta/White Glass Canopy
+            c.fillStyle = trimColor;
+            c.strokeStyle = "#ffffff";
+            c.lineWidth = 1.1;
+            c.beginPath();
+            c.moveTo(size * 0.36, 0);
+            c.lineTo(size * 0.04, -size * 0.11);
+            c.lineTo(-size * 0.18, 0);
+            c.lineTo(size * 0.04, size * 0.11);
+            c.closePath();
+            c.fill();
+            c.stroke();
         }
-        // 2. PLASMA CORE (Dual-Gyroscope Rings + Glowing Faceted Hex Reactor)
+        // 2. PLASMA CORE (Dual-Gyroscope Rings + Armored Hex Reactor)
         else if (skinId === "plasma") {
-            // Dual gyroscopic orbital rings
             c.save();
             c.rotate(player.spinAngle * 2.2);
             c.strokeStyle = glowColor;
@@ -2088,17 +2507,18 @@ window.GameEngine = (function () {
             c.stroke();
             c.rotate(Math.PI / 2);
             c.strokeStyle = "#ffffff";
-            c.globalAlpha = 0.7;
+            c.globalAlpha = 0.75;
             c.beginPath();
             c.ellipse(0, 0, size * 0.62, size * 0.2, 0, 0, Math.PI * 2);
             c.stroke();
             c.restore();
 
-            // Faceted hexagonal crystal reactor core (replaces plain circle!)
             c.save();
             c.rotate(-player.spinAngle * 1.4);
             const r = size * 0.44;
-            c.fillStyle = glowColor;
+            c.fillStyle = hullDark;
+            c.strokeStyle = glowColor;
+            c.lineWidth = 2;
             c.beginPath();
             for (let k = 0; k < 6; k++) {
                 const a = (Math.PI * 2 * k) / 6;
@@ -2109,11 +2529,8 @@ window.GameEngine = (function () {
             }
             c.closePath();
             c.fill();
-            c.strokeStyle = "#ffffff";
-            c.lineWidth = 1.6;
             c.stroke();
 
-            // Bright diamond core
             c.fillStyle = "#ffffff";
             c.beginPath();
             c.moveTo(0, -r * 0.48);
@@ -2142,46 +2559,48 @@ window.GameEngine = (function () {
                 c.fill();
                 c.stroke();
             }
-            // Precision hollow-cut diamond hub (zero round ball look!)
             c.fillStyle = "#060a1e";
-            c.strokeStyle = "#ffffff";
-            c.lineWidth = 1.6;
+            c.strokeStyle = trimColor;
+            c.lineWidth = 1.8;
             c.beginPath();
-            c.moveTo(0, -size * 0.16);
-            c.lineTo(size * 0.16, 0);
-            c.lineTo(0, size * 0.16);
-            c.lineTo(-size * 0.16, 0);
+            c.moveTo(0, -size * 0.17);
+            c.lineTo(size * 0.17, 0);
+            c.lineTo(0, size * 0.17);
+            c.lineTo(-size * 0.17, 0);
             c.closePath();
             c.fill();
             c.stroke();
             c.restore();
         }
-        // 4. STEALTH JET (Supersonic delta fighter with twin wing trim & sharp canopy)
+        // 4. STEALTH JET (Heavy Forward-Swept Crimson/Cyan Interceptor)
         else if (skinId === "interceptor") {
-            c.fillStyle = glowColor;
-            c.strokeStyle = "#ffffff";
-            c.lineWidth = 1.5;
+            c.fillStyle = "#1a0c2e";
+            c.strokeStyle = trimColor;
+            c.lineWidth = 1.8;
             c.beginPath();
-            c.moveTo(size * 0.66, 0);
-            c.lineTo(-size * 0.48, -size * 0.54);
-            c.lineTo(-size * 0.24, 0);
-            c.lineTo(-size * 0.48, size * 0.54);
+            c.moveTo(size * 0.72, 0);
+            c.lineTo(size * 0.10, -size * 0.22);
+            c.lineTo(-size * 0.38, -size * 0.60);
+            c.lineTo(-size * 0.52, -size * 0.48);
+            c.lineTo(-size * 0.28, 0);
+            c.lineTo(-size * 0.52, size * 0.48);
+            c.lineTo(-size * 0.38, size * 0.60);
+            c.lineTo(size * 0.10, size * 0.22);
             c.closePath();
             c.fill();
             c.stroke();
 
-            // Angular cockpit canopy
-            c.fillStyle = "#ffffff";
+            c.fillStyle = glowColor;
             c.beginPath();
-            c.moveTo(size * 0.34, 0);
-            c.lineTo(-size * 0.04, -size * 0.12);
-            c.lineTo(-size * 0.04, size * 0.12);
+            c.moveTo(size * 0.56, 0);
+            c.lineTo(0, -size * 0.12);
+            c.lineTo(-size * 0.24, 0);
+            c.lineTo(0, size * 0.12);
             c.closePath();
             c.fill();
         }
-        // 5. QUANTUM PRISM (Dual counter-rotating 3D faceted crystal)
+        // 5. QUANTUM PRISM (Dual counter-rotating 3D faceted crystal starfighter)
         else if (skinId === "prism") {
-            // Outer wireframe prism rotating opposite direction
             c.save();
             c.rotate(-player.spinAngle * 1.2 + Math.PI / 4);
             c.strokeStyle = glowColor;
@@ -2195,7 +2614,6 @@ window.GameEngine = (function () {
             c.stroke();
             c.restore();
 
-            // Inner glowing crystal diamond
             c.save();
             c.rotate(player.spinAngle * 1.8);
             c.fillStyle = glowColor;
@@ -2210,7 +2628,7 @@ window.GameEngine = (function () {
             c.fill();
             c.stroke();
 
-            c.fillStyle = "rgba(255, 255, 255, 0.85)";
+            c.fillStyle = "rgba(255, 255, 255, 0.9)";
             c.beginPath();
             c.moveTo(0, -size * 0.24);
             c.lineTo(size * 0.24, 0);
@@ -2247,6 +2665,9 @@ window.GameEngine = (function () {
         // 2. Authentic 80s Synthwave Outrun Sun on Horizon (Slightly dimmer & atmospheric)
         const sunRadius = Math.min(width, height) * 0.18;
         drawOutrunSun(width * 0.5, (ceilingY + floorY) * 0.5, sunRadius, activeTheme);
+
+        // 2b. Multi-Layer Parallax Synthwave Mountains & Cyberpunk Skyline
+        drawParallaxSkyline(activeTheme);
 
         // 3. Multi-layer Twinkling Stars
         for (let star of backgroundStars) {
@@ -2290,23 +2711,98 @@ window.GameEngine = (function () {
             ctx.stroke();
         }
 
-        // 5. Track Rails with Theme Colors
+        // 5. Segmented Track Rails (With Glowing Void Breach Gaps!)
         const railColor = isHyper ? "#ff00aa" : (isSlowMo ? "#00ffff" : activeTheme.rail);
-        ctx.strokeStyle = railColor;
-        ctx.lineWidth = isSlowMo ? 5 : 4;
-        ctx.shadowBlur = isHyper ? 24 : (isSlowMo ? 22 : 16);
-        ctx.shadowColor = railColor;
+        function drawRailWithGaps(yPos, isCeil) {
+            const gaps = railGaps
+                .filter(g => g.isCeiling === isCeil)
+                .map(g => ({ start: Math.max(0, g.x - g.width / 2), end: Math.min(width, g.x + g.width / 2), raw: g }))
+                .filter(g => g.end > 0 && g.start < width)
+                .sort((a, b) => a.start - b.start);
 
-        ctx.beginPath();
-        ctx.moveTo(0, ceilingY);
-        ctx.lineTo(width, ceilingY);
-        ctx.stroke();
+            ctx.save();
+            ctx.strokeStyle = railColor;
+            ctx.lineWidth = isSlowMo ? 5 : 4;
+            ctx.shadowBlur = isHyper ? 24 : (isSlowMo ? 22 : 16);
+            ctx.shadowColor = railColor;
 
-        ctx.beginPath();
-        ctx.moveTo(0, floorY);
-        ctx.lineTo(width, floorY);
-        ctx.stroke();
-        ctx.shadowBlur = 0;
+            let cursor = 0;
+            for (let g of gaps) {
+                if (g.start > cursor) {
+                    ctx.beginPath();
+                    ctx.moveTo(cursor, yPos);
+                    ctx.lineTo(g.start, yPos);
+                    ctx.stroke();
+                }
+                cursor = Math.max(cursor, g.end);
+            }
+            if (cursor < width) {
+                ctx.beginPath();
+                ctx.moveTo(cursor, yPos);
+                ctx.lineTo(width, yPos);
+                ctx.stroke();
+            }
+
+            // Draw Void Breach Portal Warning Effects at Gaps
+            for (let g of gaps) {
+                const gw = g.end - g.start;
+                const voidGrad = ctx.createLinearGradient(0, yPos, 0, isCeil ? 0 : height);
+                voidGrad.addColorStop(0, "rgba(255, 0, 68, 0.35)");
+                voidGrad.addColorStop(1, "rgba(5, 0, 14, 0.92)");
+                ctx.fillStyle = voidGrad;
+                ctx.shadowBlur = 0;
+                ctx.fillRect(g.start, isCeil ? 0 : yPos, gw, isCeil ? yPos : (height - yPos));
+
+                // Glowing crimson gap end-caps
+                ctx.fillStyle = "#ff0055";
+                ctx.shadowBlur = 14;
+                ctx.shadowColor = "#ff0055";
+                ctx.fillRect(g.start - 3, yPos - 6, 6, 12);
+                ctx.fillRect(g.end - 3, yPos - 6, 6, 12);
+            }
+            ctx.restore();
+        }
+        drawRailWithGaps(ceilingY, true);
+        drawRailWithGaps(floorY, false);
+
+        // 5b. Elevated Neon Mid-Track Platforms
+        for (let p of platforms) {
+            ctx.save();
+            const px = p.x - p.width / 2;
+            const py = p.y - p.height / 2;
+            ctx.shadowBlur = 16;
+            ctx.shadowColor = "#00f0ff";
+            ctx.fillStyle = "rgba(8, 22, 54, 0.95)";
+            ctx.fillRect(px, py, p.width, p.height);
+            ctx.strokeStyle = "#00f0ff";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px, py, p.width, p.height);
+            // Center energy core line
+            ctx.fillStyle = "#ffcc00";
+            ctx.fillRect(px + 8, p.y - 1.5, p.width - 16, 3);
+            ctx.restore();
+        }
+
+        // 5c. Turbo Overdrive Boost Rings
+        for (let g of boostGates) {
+            ctx.save();
+            ctx.translate(g.x, g.y);
+            ctx.shadowBlur = 22;
+            ctx.shadowColor = "#00ff88";
+            ctx.strokeStyle = "#00ff88";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, g.radius * 0.55, g.radius, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.rotate(g.pulse);
+            ctx.strokeStyle = "#ffcc00";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, g.radius * 0.72, 0, Math.PI * 1.2);
+            ctx.stroke();
+            ctx.restore();
+        }
 
         // 6. Collectible Faceted Quantum Crystals (Redesigned Crystal-Star Shape + Orbiting Sparkles!)
         for (let c of collectibles) {
@@ -2686,7 +3182,8 @@ window.GameEngine = (function () {
                     isHyper && !hyperWarningBlink,
                     isSlowMo,
                     activeTheme,
-                    SKINS[currentSkinIndex].id
+                    SKINS[currentSkinIndex].id,
+                    player.flipScale
                 );
                 ctx.restore();
             }
@@ -2754,12 +3251,14 @@ window.GameEngine = (function () {
         for (let ft of floatingTexts) {
             ctx.save();
             ctx.globalAlpha = Math.max(0, ft.life);
-            ctx.font = "900 15px 'Orbitron', 'Segoe UI', sans-serif";
+            ctx.font = width <= 500 ? "900 12px 'Orbitron', 'Segoe UI', sans-serif" : "900 15px 'Orbitron', 'Segoe UI', sans-serif";
+            const tw = ctx.measureText(ft.text).width;
+            const drawX = Math.max(12, Math.min(width - 12 - tw, ft.x));
             ctx.fillStyle = ft.color;
             ctx.strokeStyle = "#000000";
             ctx.lineWidth = 3;
-            ctx.strokeText(ft.text, ft.x, ft.y);
-            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.strokeText(ft.text, drawX, ft.y, width - 24);
+            ctx.fillText(ft.text, drawX, ft.y, width - 24);
             ctx.restore();
         }
 
@@ -2771,6 +3270,32 @@ window.GameEngine = (function () {
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
             ctx.fill();
+            ctx.restore();
+        }
+
+        // 14. In-Gameplay Non-Blocking Onboarding Prompt (Auto-hides after 2 flips or 5.5s)
+        if (state === "PLAYING" && onboardingTimer > 0 && player.flipsCount < 2) {
+            const alpha = Math.min(1, onboardingTimer / 1.2);
+            ctx.save();
+            ctx.globalAlpha = alpha * 0.92;
+            const label = width <= 820 ? "TAP TOP / BOTTOM TO FLIP GRAVITY" : "SPACE / ↑ ↓ / CLICK TO FLIP GRAVITY";
+            ctx.font = "900 13px 'Orbitron', 'Segoe UI', sans-serif";
+            const tw = ctx.measureText(label).width;
+            const bw = tw + 34;
+            const bx = width * 0.5 - bw * 0.5;
+            const by = floorY - 52;
+            ctx.fillStyle = "rgba(6, 12, 34, 0.86)";
+            ctx.strokeStyle = "#00f0ff";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(bx, by, bw, 32, 16);
+            else ctx.rect(bx, by, bw, 32);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(label, width * 0.5, by + 16);
             ctx.restore();
         }
 
@@ -2800,6 +3325,7 @@ window.GameEngine = (function () {
 
     return {
         init: function () {
+            if (hud) hud.classList.add("hidden");
             window.addEventListener("resize", resize);
             resize();
 
@@ -2820,6 +3346,12 @@ window.GameEngine = (function () {
 
                 if (e.code === "KeyP" || e.code === "Escape") {
                     if (e.repeat) return;
+                    if (e.code === "Escape" && hangarOverlay && hangarOverlay.classList.contains("active")) {
+                        e.preventDefault();
+                        window.SoundManager.playMenuClick();
+                        closeHangar();
+                        return;
+                    }
                     if (e.code === "Escape" && tutorialOverlay.classList.contains("active")) {
                         e.preventDefault();
                         window.SoundManager.playMenuClick();
@@ -2837,6 +3369,22 @@ window.GameEngine = (function () {
                         if (e.code === "Escape") {
                             e.preventDefault();
                             closeTutorial();
+                        }
+                        return;
+                    }
+                    if (hangarOverlay && hangarOverlay.classList.contains("active")) {
+                        if (e.code === "ArrowLeft") {
+                            e.preventDefault();
+                            window.SoundManager.playMenuClick();
+                            selectSkin(currentSkinIndex - 1);
+                        } else if (e.code === "ArrowRight") {
+                            e.preventDefault();
+                            window.SoundManager.playMenuClick();
+                            selectSkin(currentSkinIndex + 1);
+                        } else if (e.code === "Enter") {
+                            e.preventDefault();
+                            window.SoundManager.playMenuClick();
+                            startGame();
                         }
                         return;
                     }
@@ -2899,6 +3447,28 @@ window.GameEngine = (function () {
                 hangarBtn.addEventListener("click", () => {
                     window.SoundManager.playMenuClick();
                     returnToHangar();
+                    openHangar();
+                });
+            }
+            if (openHangarBtn) {
+                openHangarBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    openHangar();
+                });
+            }
+            if (closeHangarBtn) {
+                closeHangarBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    closeHangar();
+                });
+            }
+            if (hangarPlayBtn) {
+                hangarPlayBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    startGame();
                 });
             }
             if (menuFromPauseBtn) {

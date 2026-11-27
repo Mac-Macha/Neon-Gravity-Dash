@@ -27,14 +27,15 @@
 | **Tech Stack** | Vanilla JavaScript, HTML5 Canvas 2D, CSS3, Web Audio API |
 | **Platform SDKs** | CrazyGames HTML5 SDK v3 (`crazygames_sdk.js`) &amp; YouTube Playables SDK v1 (`ytgame_sdk.js`) |
 | **CrazyGames ZIP Build** | [`neon-gravity-dash-crazygames.zip`](./neon-gravity-dash-crazygames.zip) |
+| **itch.io / Indie Portal ZIP (Offline Standalone)** | [`neon-gravity-dash-itch-v2.zip`](./neon-gravity-dash-itch-v2.zip) |
 
 ---
 
-## 🎮 Gameplay Screenshots
+## 🎮 V2 Gameplay &amp; UI Screenshots
 
-| Cyber Blue (Level 1) | Hyper Overdrive + Chrono Slow-Mo | Ceiling Rail &amp; Spike Mines |
+| V2 Streamlined Start Screen | V2 Parallax City &amp; Void Gap | V2 Mobile Portrait |
 | :---: | :---: | :---: |
-| ![Gameplay Screenshot 1](./media/screenshots/neon-gravity-dash-poki-screenshot-1.png) | ![Gameplay Screenshot 2](./media/screenshots/neon-gravity-dash-poki-screenshot-2.png) | ![Gameplay Screenshot 3](./media/screenshots/neon-gravity-dash-poki-screenshot-3.png) |
+| ![V2 Start Screen](./media/screenshots/neon-gravity-dash-v2-start.png) | ![V2 Gameplay](./media/screenshots/neon-gravity-dash-v2-gameplay.png) | ![V2 Mobile](./media/screenshots/neon-gravity-dash-v2-mobile.png) |
 
 ---
 
@@ -66,9 +67,12 @@ https://github.com/Mac-Macha/Neon-Gravity-Dash/raw/main/media/videos/neon-gravit
 
 ---
 
-## ⚡ Game Features
+## ⚡ V2 Game Features
 
-- **Instant Gravity Flipping:** Snap between the Ceiling Rail and Floor Rail with zero float lag and anti-double-trigger protection.
+- **True Snappy Gravity Physics &amp; Mid-Air Flipping:** Gravity-accelerated flips let you swap direction mid-air, land on top or underneath suspended **Neon Platforms**, and leap across glowing **Void Breach Gaps** in the ceiling/floor rails.
+- **Zero-Friction Onboarding:** Boot straight onto the live animated synthwave track with a zero-scrollbar hero menu, slide-out **Cyber Hangar**, and non-blocking in-game control hints.
+- **Multi-Layer Parallax Synthwave Skyline:** Scrolling retro mountain ridges and illuminated cyberpunk megacity towers behind the sliced outrun sun, paired with detailed multi-part delta fighter sprites &amp; plasma thruster flames.
+- **Turbo Boost Rings &amp; Hazard Variety:** Hit **Turbo Overdrive Boost Rings** for speed bursts and fever charge while dodging 3D rush blocks, dual blocks, laser gates, EMP spike mines, patrol drones, hydraulic crushers, pincer formations, and swarm corridors.
 - **Relentless Progression (100-Level Theme Engine):** Speed scales continuously, advancing through synthwave color themes every `10,000` points (*Cyber Blue*, *Synthwave Sunset*, *Emerald Matrix*, *Solar Amber*, *Neo Violet*, *Blood Moon*, *Glacial Aurora*, *Toxic Hazard*, *Electric Sakura*, *Deep Void*).
 - **Diverse Hazard Waves:** 3D rush blocks, dual blocks, laser gates, EMP spike mines, patrol drones, hydraulic crushers, pincer formations, and swarm corridors.
 - **3-Shield Recovery System:** Each shield hit grants `1.45s` of recovery invulnerability instead of instant-fail frustration.
