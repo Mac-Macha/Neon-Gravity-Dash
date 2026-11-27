@@ -7,6 +7,8 @@
   <p>
     <a href="https://neon-gravity-dash.vercel.app"><strong>▶ Play Live on Vercel</strong></a>
     &nbsp;•&nbsp;
+    <a href="https://mac-macha.itch.io/neon-gravity-dash"><strong>🎮 Play on itch.io</strong></a>
+    &nbsp;•&nbsp;
     <a href="#-architecture--how-it-works">Architecture</a>
     &nbsp;•&nbsp;
     <a href="#-cover-art--media">Artwork &amp; Videos</a>
@@ -22,6 +24,7 @@
 | Item | Details |
 | :--- | :--- |
 | **Live Game URL (Vercel)** | https://neon-gravity-dash.vercel.app |
+| **itch.io Public Page** | https://mac-macha.itch.io/neon-gravity-dash |
 | **Developer** | **Navneeth V** (`Mac-Macha`) |
 | **Contact** | `navneeth.varadharaj11@gmail.com` |
 | **Tech Stack** | Vanilla JavaScript, HTML5 Canvas 2D, CSS3, Web Audio API |
