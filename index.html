@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#00f0ff">
+    <title>Neon Gravity Dash - YouTube Playables</title>
+    <!-- App Icons & Favicons (YouTube Playables & Browser Tabs) -->
+    <link rel="icon" href="./favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="stylesheet" href="./style.css?v=20">
+    <!-- CrazyGames HTML5 SDK v3 & Integration Layer -->
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+    <script src="./crazygames_sdk.js?v=20"></script>
+    <!-- YouTube Playables SDK Integration (100% Offline Self-Contained) -->
+    <script src="./ytgame_sdk.js?v=20"></script>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Resume Countdown Overlay -->
+        <div id="countdownOverlay" class="countdown-overlay hidden">
+            <div id="countdownNumber" class="countdown-number">3</div>
+        </div>
+
+        <!-- Top HUD -->
+        <div id="hud" class="ui-layer">
+            <div class="hud-left">
+                <div class="score-box">
+                    <span class="label">SCORE</span>
+                    <span id="scoreValue" class="value">0</span>
+                </div>
+                <div id="stageBadge" class="stage-box">
+                    <span class="label">THEME</span>
+                    <span id="stageName" class="stage-text">LVL 1: CYBER BLUE (0-10,000)</span>
+                </div>
+                <div class="multiplier-box">
+                    <span id="multiplierValue" class="multiplier">x1</span>
+                </div>
+                <!-- Player Shield / Lives -->
+                <div id="livesContainer" class="lives-box">
+                    <span class="shield-icon active">🛡️</span>
+                    <span class="shield-icon active">🛡️</span>
+                    <span class="shield-icon active">🛡️</span>
+                </div>
+            </div>
+
+            <!-- Fever Energy Gauge -->
+            <div class="fever-container">
+                <div id="feverLabel" class="fever-label">HYPER OVERDRIVE</div>
+                <div class="fever-bar-bg">
+                    <div id="feverBar" class="fever-bar-fill"></div>
+                </div>
+            </div>
+
+            <div class="hud-right">
+                <!-- Chrono Slow-Mo Ability Button -->
+                <button id="slowMoBtn" class="icon-btn ability-btn ready" aria-label="Chrono Slow Ability">⏳ SLOW (x1)</button>
+                <button id="muteBtn" class="icon-btn" aria-label="Mute Audio">🔊</button>
+                <button id="pauseBtn" class="icon-btn" aria-label="Pause Game">⏸</button>
+            </div>
+        </div>
+
+        <!-- Stage Level Up Popup Banner -->
+        <div id="stageBanner" class="stage-banner hidden">
+            <div class="banner-sub">⭐ LEVEL ADVANCED ⭐</div>
+            <h2 id="bannerTitle" class="banner-title">LEVEL 2: SYNTHWAVE SUNSET</h2>
+            <div class="banner-reward">⚡ CHRONO SLOW-MO REFILLED</div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="startScreen" class="overlay-screen active">
+            <div class="title-header">
+                <img src="./icon-badge.png" alt="Neon Gravity Dash Icon" class="game-app-icon">
+                <div class="title-container">
+                    <h1 class="glow-title">NEON GRAVITY</h1>
+                    <h2 class="sub-title">D A S H</h2>
+                </div>
+            </div>
+            <p class="tagline">Non-Stop Acceleration • 3D Rush Barriers • Dynamic Synthwave</p>
+            <div id="startMotivation" class="motivation-banner">✨ BELIEVE IN YOUR REFLEXES — YOU'RE UNSTOPPABLE TODAY!</div>
+
+            <!-- Pilot Rank & Telemetry Bar -->
+            <div class="pilot-telemetry-bar">
+                <div class="telemetry-pill rank-pill">
+                    <span class="pill-label">PILOT RANK</span>
+                    <span id="startPilotRank" class="pill-val rank-color">C • CADET</span>
+                </div>
+                <div class="telemetry-pill best-pill">
+                    <span class="pill-label">BEST RECORD</span>
+                    <span id="startBestScore" class="pill-val gold-color">0</span>
+                </div>
+                <div class="telemetry-pill orb-pill">
+                    <span class="pill-label">ORB BANK</span>
+                    <span class="pill-val orb-color"><span id="startOrbBank">0</span> ⚡</span>
+                </div>
+            </div>
+
+            <!-- Active Pilot Mission Strip -->
+            <div id="missionBanner" class="mission-banner">🎯 MISSION: COLLECT 12 ORBS (0/12) • REWARD: +30 ⚡</div>
+
+            <!-- 2-Column Cyber Command Grid -->
+            <div class="menu-grid">
+                <!-- Left: Flight Controls -->
+                <div class="instructions-card">
+                    <div class="panel-header">⚡ FLIGHT CONTROLS</div>
+                    <div class="control-tip">
+                        <span class="key-icon">↑ / TAP TOP</span>
+                        <span class="tip-text">Snap UP to Ceiling Rail</span>
+                    </div>
+                    <div class="control-tip">
+                        <span class="key-icon">↓ / TAP BOTTOM</span>
+                        <span class="tip-text">Snap DOWN to Floor Rail</span>
+                    </div>
+                    <div class="control-tip">
+                        <span class="key-icon">SPACE / CLICK</span>
+                        <span class="tip-text">Flip Gravity Instantly</span>
+                    </div>
+                    <div class="control-tip">
+                        <span class="key-icon">SHIFT / E / ⏳</span>
+                        <span class="tip-text">Chrono Slow-Mo Ability</span>
+                    </div>
+                </div>
+
+                <!-- Right: Cyber Craft Hangar & Trail Shop -->
+                <div class="skin-selector-container">
+                    <div class="panel-header">✦ CYBER CRAFT HANGAR ✦</div>
+                    <div class="skin-carousel">
+                        <button id="prevSkinBtn" class="skin-nav-btn" aria-label="Previous Skin">◀</button>
+                        <div id="activeSkinCard" class="active-skin-card">
+                            <canvas id="skinCanvas" width="46" height="46"></canvas>
+                            <div id="skinName" class="skin-name">NEON VIPER</div>
+                            <div id="skinTrait" class="skin-trait">Agile Diamond • Twin Lasers</div>
+                        </div>
+                        <button id="nextSkinBtn" class="skin-nav-btn" aria-label="Next Skin">▶</button>
+                    </div>
+
+                    <!-- Engine Trail Shop Row -->
+                    <div class="trail-shop-row">
+                        <button id="prevTrailBtn" class="trail-nav-btn" aria-label="Previous Trail">◀</button>
+                        <div class="trail-info">
+                            <div id="trailName" class="trail-name">TRAIL: THEME PULSE</div>
+                            <button id="trailActionBtn" class="trail-action-btn equipped">EQUIPPED</button>
+                        </div>
+                        <button id="nextTrailBtn" class="trail-nav-btn" aria-label="Next Trail">▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-btn-group">
+                <button id="playBtn" class="neon-btn pulse sheen-btn">🚀 PLAY NOW</button>
+                <button id="tutorialBtn" class="neon-btn secondary">📖 HOW TO PLAY</button>
+            </div>
+        </div>
+
+        <!-- Interactive Visual Tutorial Overlay -->
+        <div id="tutorialOverlay" class="overlay-screen hidden">
+            <div class="tutorial-card">
+                <div class="tutorial-header">
+                    <span class="tutorial-badge">TUTORIAL</span>
+                    <span id="tutorialStepIndicator" class="step-num">STEP 1 OF 3</span>
+                </div>
+
+                <!-- Slide 1: Movement & Flipping -->
+                <div id="tutorialSlide1" class="tutorial-slide">
+                    <h3 class="tutorial-title">1. MOVING UP & DOWN</h3>
+                    <div class="tutorial-visual-box">
+                        <div class="track-demo ceiling">
+                            <span class="rail-label">CEILING RAIL</span>
+                            <div class="highlight-circle top pulse">
+                                <span class="gesture-icon">👆</span>
+                                <span class="action-tag">TAP TOP or ↑</span>
+                            </div>
+                        </div>
+                        <div class="demo-player-box">
+                            <div class="demo-player"></div>
+                        </div>
+                        <div class="track-demo floor">
+                            <span class="rail-label">FLOOR RAIL</span>
+                            <div class="highlight-circle bottom pulse">
+                                <span class="gesture-icon">👇</span>
+                                <span class="action-tag">TAP BOTTOM or ↓</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="tutorial-desc">
+                        Press <strong>↑ UP ARROW / W</strong> (or tap top half) to snap to ceiling.<br>
+                        Press <strong>↓ DOWN ARROW / S</strong> (or tap bottom half) to snap to floor!
+                    </p>
+                </div>
+
+                <!-- Slide 2: Dodging Rush Partitions & 3D Blocks -->
+                <div id="tutorialSlide2" class="tutorial-slide hidden">
+                    <h3 class="tutorial-title">2. 3D BLOCKS & LASER GATES</h3>
+                    <div class="tutorial-visual-box">
+                        <div class="demo-partition-scene">
+                            <!-- Top Wall Obstacle -->
+                            <div class="demo-wall top">
+                                <span class="danger-tag">⛔ BLOCKED!</span>
+                            </div>
+                            <div class="demo-safe-path">
+                                <span class="safe-arrow">➡️ GO HERE! (SAFE)</span>
+                                <div class="highlight-ring"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="tutorial-desc">
+                        Speed increases non-stop every level! Level 1: 0-10,000 pts, Level 2: 10,000-20,000 pts...<br>
+                        Dodge solid 3D Rush blocks & laser walls by flipping to the safe rail.
+                    </p>
+                </div>
+
+                <!-- Slide 3: Shields, Slow-Mo & Hyperdrive -->
+                <div id="tutorialSlide3" class="tutorial-slide hidden">
+                    <h3 class="tutorial-title">3. POWER-UPS & SLOW-MO ABILITY</h3>
+                    <div class="tutorial-visual-box">
+                        <div class="powerup-demo-row">
+                            <div class="powerup-card">
+                                <span class="powerup-emoji">⏳ SLOW-MO</span>
+                                <h4>CHRONO SLOW</h4>
+                                <p>Press <strong>E</strong> or tap ⏳ to slow time by 50% for 3.5 seconds!</p>
+                            </div>
+                            <div class="powerup-card highlight">
+                                <span class="powerup-emoji">⚡ OVERDRIVE</span>
+                                <h4>HYPERDRIVE</h4>
+                                <p>Collect yellow orbs to become invincible and smash all obstacles!</p>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="tutorial-desc">
+                        Speed never drops on its own — use your <strong>⏳ Chrono Slow-Mo Ability</strong> when speeds get crazy!
+                    </p>
+                </div>
+
+                <!-- Tutorial Controls -->
+                <div class="tutorial-footer">
+                    <button id="tutPrevBtn" class="neon-btn secondary small" disabled>PREV</button>
+                    <button id="tutNextBtn" class="neon-btn small">NEXT</button>
+                    <button id="tutStartBtn" class="neon-btn small pulse hidden">LET'S PLAY! 🚀</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pause Screen -->
+        <div id="pauseScreen" class="overlay-screen hidden">
+            <div class="cyber-modal pause-card">
+                <div class="modal-eyebrow">⏸ SYSTEM STANDBY</div>
+                <h2 class="screen-title pause-title">GAME PAUSED</h2>
+                <div id="pauseMotivation" class="motivation-quote">🌟 CATCH YOUR BREATH, CHAMPION — YOU'RE DOING GREAT!</div>
+                <div class="pause-stats-row">
+                    <div class="pause-stat">
+                        <span class="stat-lbl">SCORE</span>
+                        <span id="pauseScore" class="stat-val cyan">0</span>
+                    </div>
+                    <div class="pause-stat">
+                        <span class="stat-lbl">LEVEL</span>
+                        <span id="pauseLevel" class="stat-val gold">LVL 1</span>
+                    </div>
+                </div>
+                <div class="pause-settings-row">
+                    <label for="volumeSlider" class="vol-label">🔊 AUDIO VOLUME</label>
+                    <input id="volumeSlider" type="range" min="0" max="100" value="85" aria-label="Audio Volume">
+                    <span id="volumeValue" class="vol-val">85%</span>
+                </div>
+                <div class="button-group vertical-mobile">
+                    <button id="resumeBtn" class="neon-btn sheen-btn">▶ RESUME</button>
+                    <button id="restartFromPauseBtn" class="neon-btn secondary">🔄 RESTART</button>
+                    <button id="menuFromPauseBtn" class="neon-btn secondary">🏠 HANGAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="overlay-screen hidden">
+            <div class="cyber-modal gameover-card">
+                <div class="hazard-stripe-bar"></div>
+                <div class="gameover-top-row">
+                    <div>
+                        <div id="gameoverCause" class="modal-eyebrow danger-eye">⚠ CRITICAL COLLISION</div>
+                        <h2 class="screen-title danger">SYSTEM OVERLOAD</h2>
+                    </div>
+                    <div id="runRankBadge" class="run-rank-stamp rank-c">
+                        <span class="stamp-lbl">RANK</span>
+                        <span id="runRankLetter" class="stamp-letter">C</span>
+                    </div>
+                </div>
+
+                <div id="newRecordBadge" class="badge hidden">🏆 NEW HIGH SCORE RECORD!</div>
+                <div id="gameoverMotivation" class="motivation-quote highlight-quote">🔥 GREAT RUN, PILOT! EVERY DASH MAKES YOU STRONGER!</div>
+
+                <div class="results-grid">
+                    <div class="stat-tile primary-tile">
+                        <span class="stat-lbl">FINAL SCORE</span>
+                        <span id="finalScore" class="stat-val cyan-big">0</span>
+                    </div>
+                    <div class="stat-tile gold-tile">
+                        <span class="stat-lbl">BEST RECORD</span>
+                        <span id="bestScore" class="stat-val gold-big">0</span>
+                    </div>
+                    <div class="stat-tile">
+                        <span class="stat-lbl">SECTOR REACHED</span>
+                        <span id="finalLevel" class="stat-val sub-cyan">LVL 1 • CYBER BLUE</span>
+                    </div>
+                    <div class="stat-tile">
+                        <span class="stat-lbl">ORBS & SMASHES</span>
+                        <span id="finalStats" class="stat-val sub-gold">+0 ⚡ • 0 💥</span>
+                    </div>
+                </div>
+
+                <div class="level-progress-wrap">
+                    <div class="level-progress-top">
+                        <span>NEXT LEVEL MILESTONE</span>
+                        <span id="levelProgressText">0 / 10,000</span>
+                    </div>
+                    <div class="level-progress-bg">
+                        <div id="levelProgressBar" class="level-progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="button-group gameover-actions">
+                    <button id="retryBtn" class="neon-btn pulse sheen-btn">🔄 PLAY AGAIN</button>
+                    <button id="hangarBtn" class="neon-btn secondary">🏠 HANGAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Scripts -->
+    <script src="./sound.js?v=20"></script>
+    <script src="./game.js?v=20"></script>
+</body>
+</html>
