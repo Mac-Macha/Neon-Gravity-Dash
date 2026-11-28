@@ -9,6 +9,8 @@
     &nbsp;•&nbsp;
     <a href="https://mac-macha.itch.io/neon-gravity-dash"><strong>🎮 Play on itch.io</strong></a>
     &nbsp;•&nbsp;
+    <a href="https://gamejolt.com/games/neon-gravity-dash/1123466"><strong>⚡ Play on Game Jolt</strong></a>
+    &nbsp;•&nbsp;
     <a href="#-architecture--how-it-works">Architecture</a>
     &nbsp;•&nbsp;
     <a href="#-cover-art--media">Artwork &amp; Videos</a>
@@ -25,6 +27,7 @@
 | :--- | :--- |
 | **Live Game URL (Vercel)** | https://neon-gravity-dash.vercel.app |
 | **itch.io Public Page** | https://mac-macha.itch.io/neon-gravity-dash |
+| **Game Jolt Public Page** | https://gamejolt.com/games/neon-gravity-dash/1123466 |
 | **Developer** | **Navneeth V** (`Mac-Macha`) |
 | **Contact** | `navneeth.varadharaj11@gmail.com` |
 | **Tech Stack** | Vanilla JavaScript, HTML5 Canvas 2D, CSS3, Web Audio API |
