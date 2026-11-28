@@ -47,29 +47,19 @@
 
 ## 🎨 Cover Art &amp; Preview Videos
 
-### Official Cover Images
+### Official Cover Image (`1920×1080`)
 
-| Landscape `16:9` (`1920×1080`) | Portrait `2:3` (`800×1200`) | Square `1:1` (`800×800`) |
-| :---: | :---: | :---: |
-| ![Landscape Cover](./media/covers/neon-gravity-dash-cover-landscape-1920x1080.png) | ![Portrait Cover](./media/covers/neon-gravity-dash-cover-portrait-800x1200.png) | ![Square Cover](./media/covers/neon-gravity-dash-cover-square-800x800.png) |
+![Neon Gravity Dash Cover](./media/covers/neon-gravity-dash-cover-landscape-1920x1080.png)
 
 ### Gameplay Preview Videos (Muted MP4 `avc1`)
 
 - **Landscape Preview (`1920×1080`, ~16.2s):** [`media/videos/neon-gravity-dash-preview-landscape-1920x1080.mp4`](./media/videos/neon-gravity-dash-preview-landscape-1920x1080.mp4)
-- **Portrait Preview (`800×1200`, ~16.2s):** [`media/videos/neon-gravity-dash-preview-portrait-800x1200.mp4`](./media/videos/neon-gravity-dash-preview-portrait-800x1200.mp4)
-
-<details>
-<summary>Direct Video Players (when supported by viewer)</summary>
-
-**Landscape (`1920×1080`)**
 
 https://github.com/Mac-Macha/Neon-Gravity-Dash/raw/main/media/videos/neon-gravity-dash-preview-landscape-1920x1080.mp4
 
-**Portrait (`800×1200`)**
+- **Portrait Preview (`800×1200`, ~16.2s):** [`media/videos/neon-gravity-dash-preview-portrait-800x1200.mp4`](./media/videos/neon-gravity-dash-preview-portrait-800x1200.mp4)
 
 https://github.com/Mac-Macha/Neon-Gravity-Dash/raw/main/media/videos/neon-gravity-dash-preview-portrait-800x1200.mp4
-
-</details>
 
 ---
 
