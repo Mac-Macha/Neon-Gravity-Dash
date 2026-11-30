@@ -2099,3 +2099,18 @@ body {
     background: linear-gradient(135deg, #00ff88, #00b8ff) !important;
     color: #031018 !important;
 }
+
+#webglCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+}
+
+#gameCanvas {
+    position: relative;
+    z-index: 1;
+    background: transparent !important;
+}

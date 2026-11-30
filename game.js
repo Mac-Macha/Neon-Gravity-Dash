@@ -1091,6 +1091,9 @@ window.GameEngine = (function () {
         height = window.innerHeight;
         canvas.width = width;
         canvas.height = height;
+        if (window.Renderer3D && window.Renderer3D.isReady) {
+            window.Renderer3D.resize(width, height);
+        }
 
         const isCompactViewport = width <= 820;
         const hudRect = hud ? hud.getBoundingClientRect() : null;
@@ -3027,7 +3030,62 @@ window.GameEngine = (function () {
     // ==========================================
     // RENDER CANVAS (10/10 High-Octane Aesthetics)
     // ==========================================
+    function drawFloatingAndOnboarding() {
+        for (let ft of floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.life);
+            ctx.fillStyle = ft.color;
+            ctx.font = `900 ${Math.floor(15 * ft.scale)}px 'Orbitron', sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+        if (onboardingTimer > 0 && state === "PLAYING") {
+            const fade = Math.min(1, onboardingTimer / 1.0);
+            ctx.save();
+            ctx.globalAlpha = fade * 0.92;
+            const hintY = ceilingY + (floorY - ceilingY) * 0.5;
+            const msg = width <= 820
+                ? "TAP TOP / BOTTOM TO FLIP GRAVITY"
+                : "PRESS SPACE / W / S / ↑ / ↓ TO FLIP GRAVITY";
+            ctx.font = `900 ${width <= 820 ? 12 : 16}px 'Orbitron', sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+            ctx.fillText(msg, width * 0.5, hintY);
+            ctx.restore();
+        }
+    }
+
     function draw() {
+        if (window.Renderer3D && window.Renderer3D.isReady) {
+            ctx.clearRect(0, 0, width, height);
+            window.Renderer3D.render({
+                width,
+                height,
+                ceilingY,
+                floorY,
+                state,
+                theme: activeTheme,
+                skinId: SKINS[currentSkinIndex].id,
+                isHyper,
+                isSlowMo,
+                turboBoostTimer,
+                invulnerableTimer,
+                screenShake,
+                gridScrollOffset,
+                distanceTraveled,
+                bossSurge: bossSurgeTriggered,
+                player,
+                obstacles,
+                platforms,
+                boostGates,
+                collectibles,
+                particles
+            });
+            drawFloatingAndOnboarding();
+            return;
+        }
+
         ctx.save();
 
         if (screenShake > 0.5) {
@@ -3709,6 +3767,9 @@ window.GameEngine = (function () {
         init: function () {
             if (hud) hud.classList.add("hidden");
             window.addEventListener("resize", resize);
+            if (window.Renderer3D && typeof window.Renderer3D.init === "function") {
+                window.Renderer3D.init();
+            }
             resize();
 
             canvas.addEventListener("pointerdown", handlePointer);

@@ -17,6 +17,7 @@
 </head>
 <body>
     <div id="game-container">
+        <canvas id="webglCanvas"></canvas>
         <canvas id="gameCanvas"></canvas>
 
         <!-- Resume Countdown Overlay -->
@@ -372,8 +373,11 @@
     <!-- CrazyGames HTML5 SDK v3 & Integration Layer (loaded after body exists) -->
     <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
     <script src="./crazygames_sdk.js?v=30"></script>
+    <!-- Three.js Local 3D Engine & WebGL Renderer -->
+    <script src="./vendor/three.min.js"></script>
+    <script src="./renderer3d.js?v=31"></script>
     <!-- Game Scripts -->
     <script src="./sound.js?v=30"></script>
-    <script src="./game.js?v=30"></script>
+    <script src="./game.js?v=31"></script>
 </body>
 </html>
