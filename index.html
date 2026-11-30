@@ -11,9 +11,9 @@
     <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
     <link rel="manifest" href="./manifest.json">
-    <link rel="stylesheet" href="./style.css?v=21">
+    <link rel="stylesheet" href="./style.css?v=30">
     <!-- YouTube Playables SDK Integration (Offline Self-Contained) -->
-    <script src="./ytgame_sdk.js?v=21"></script>
+    <script src="./ytgame_sdk.js?v=30"></script>
 </head>
 <body>
     <div id="game-container">
@@ -98,8 +98,9 @@
 
                 <!-- Primary Launch Controls -->
                 <div class="menu-btn-group">
-                    <button id="playBtn" class="neon-btn pulse sheen-btn">▶ PLAY NOW</button>
-                    <button id="openHangarBtn" class="neon-btn secondary">🚀 HANGAR</button>
+                    <button id="campaignBtn" class="neon-btn pulse sheen-btn">🗺 CAMPAIGN</button>
+                    <button id="playBtn" class="neon-btn secondary">∞ ENDLESS</button>
+                    <button id="openHangarBtn" class="neon-btn secondary">⚡ UPGRADES</button>
                     <button id="tutorialBtn" class="neon-btn secondary icon-pill-btn" aria-label="Controls Guide">?</button>
                 </div>
 
@@ -118,15 +119,21 @@
             <div class="cyber-modal hangar-modal">
                 <div class="modal-header-row">
                     <div>
-                        <div class="modal-eyebrow">✦ PILOT LOADOUT</div>
+                        <div class="modal-eyebrow">✦ PILOT LOADOUT & TECH</div>
                         <h2 class="screen-title hangar-title">CYBER HANGAR</h2>
                     </div>
+                    <div class="hangar-orb-pill"><span id="hangarOrbBank">0</span> ⚡</div>
                     <button id="closeHangarBtn" class="icon-btn small-close-btn" aria-label="Close Hangar">✕</button>
+                </div>
+
+                <div class="hangar-tabs">
+                    <button id="tabCraftsBtn" class="hangar-tab active">🚀 CRAFT & TRAILS</button>
+                    <button id="tabUpgradesBtn" class="hangar-tab">⚡ UPGRADES</button>
                 </div>
 
                 <div id="missionBanner" class="mission-banner">🎯 MISSION: COLLECT 12 ORBS (0/12) • REWARD: +30 ⚡</div>
 
-                <div class="skin-selector-container">
+                <div id="hangarCraftsPane" class="skin-selector-container">
                     <div class="panel-header">✦ SELECT CRAFT ✦</div>
                     <div class="skin-carousel">
                         <button id="prevSkinBtn" class="skin-nav-btn" aria-label="Previous Skin">◀</button>
@@ -148,8 +155,42 @@
                     </div>
                 </div>
 
-                <div class="button-group" style="margin-top: 14px;">
+                <div id="hangarUpgradesPane" class="upgrades-pane hidden">
+                    <div id="upgradesList" class="upgrades-list"></div>
+                </div>
+
+                <div class="button-group" style="margin-top: 12px;">
                     <button id="hangarPlayBtn" class="neon-btn sheen-btn">▶ LAUNCH RUN</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Campaign Stage Select Overlay -->
+        <div id="campaignOverlay" class="overlay-screen hidden">
+            <div class="cyber-modal campaign-modal">
+                <div class="modal-header-row">
+                    <div>
+                        <div class="modal-eyebrow">🗺 15 HANDCRAFTED SECTORS</div>
+                        <h2 class="screen-title hangar-title">CAMPAIGN MODE</h2>
+                    </div>
+                    <div class="hangar-orb-pill"><span id="campaignStarsTotal">0 / 45</span> ⭐</div>
+                    <button id="closeCampaignBtn" class="icon-btn small-close-btn" aria-label="Close Campaign">✕</button>
+                </div>
+                <div id="stagesGrid" class="stages-grid"></div>
+            </div>
+        </div>
+
+        <!-- Stage Cleared Overlay -->
+        <div id="stageClearScreen" class="overlay-screen hidden">
+            <div class="cyber-modal stage-clear-card">
+                <div class="modal-eyebrow" style="color:#00ff88;">✔ SECTOR COMPLETE</div>
+                <h2 id="clearStageTitle" class="screen-title">SECTOR 01 CLEARED!</h2>
+                <div id="clearStarsRow" class="clear-stars-row">⭐⭐⭐</div>
+                <div id="clearRewardText" class="mission-banner">+50 ⚡ STAGE BONUS EARNED!</div>
+                <div class="button-group gameover-actions">
+                    <button id="nextStageBtn" class="neon-btn pulse sheen-btn">▶ NEXT SECTOR</button>
+                    <button id="replayStageBtn" class="neon-btn secondary">🔄 REPLAY</button>
+                    <button id="stagesMenuBtn" class="neon-btn secondary">🗺 STAGES</button>
                 </div>
             </div>
         </div>
@@ -319,7 +360,9 @@
                 </div>
 
                 <div class="button-group gameover-actions">
-                    <button id="retryBtn" class="neon-btn pulse sheen-btn">🔄 PLAY AGAIN</button>
+                    <button id="reviveAdBtn" class="neon-btn revive-btn pulse">📺 REVIVE (FREE)</button>
+                    <button id="doubleOrbsAdBtn" class="neon-btn secondary">⚡ 2X ORBS (AD)</button>
+                    <button id="retryBtn" class="neon-btn sheen-btn">🔄 PLAY AGAIN</button>
                     <button id="hangarBtn" class="neon-btn secondary">🏠 HANGAR</button>
                 </div>
             </div>
@@ -328,9 +371,9 @@
 
     <!-- CrazyGames HTML5 SDK v3 & Integration Layer (loaded after body exists) -->
     <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
-    <script src="./crazygames_sdk.js?v=21"></script>
+    <script src="./crazygames_sdk.js?v=30"></script>
     <!-- Game Scripts -->
-    <script src="./sound.js?v=21"></script>
-    <script src="./game.js?v=21"></script>
+    <script src="./sound.js?v=30"></script>
+    <script src="./game.js?v=30"></script>
 </body>
 </html>

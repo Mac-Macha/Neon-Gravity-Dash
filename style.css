@@ -1892,3 +1892,210 @@ body {
     border-color: #334466 !important;
     pointer-events: none !important;
 }
+
+
+/* ==========================================
+   V3: CAMPAIGN STAGES, UPGRADES & REWARDED ADS
+   ========================================== */
+.hangar-orb-pill {
+    background: rgba(255, 204, 0, 0.14);
+    border: 1px solid rgba(255, 204, 0, 0.45);
+    color: #ffcc00;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-left: auto;
+    margin-right: 8px;
+}
+
+.hangar-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.hangar-tab {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    background: rgba(10, 18, 34, 0.75);
+    color: #94a3b8;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.hangar-tab.active {
+    background: rgba(0, 240, 255, 0.18);
+    border-color: #00f0ff;
+    color: #00f0ff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+}
+
+.upgrades-pane {
+    max-height: 245px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.upgrades-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.upgrade-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(8, 15, 28, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.22);
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+
+.upgrade-info {
+    text-align: left;
+    flex: 1;
+    min-width: 0;
+}
+
+.upgrade-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #e2e8f0;
+}
+
+.upgrade-desc {
+    font-size: 10px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.upgrade-pips {
+    display: flex;
+    gap: 3px;
+    margin-top: 5px;
+}
+
+.upgrade-pip {
+    width: 14px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.25);
+}
+
+.upgrade-pip.filled {
+    background: #00f0ff;
+    box-shadow: 0 0 6px #00f0ff;
+}
+
+.upgrade-buy-btn {
+    background: linear-gradient(135deg, #ffcc00, #ff8800);
+    color: #050a14;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.upgrade-buy-btn:disabled {
+    background: rgba(100, 116, 139, 0.35);
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.campaign-modal {
+    max-width: 640px;
+    width: 94%;
+    max-height: 88vh;
+    overflow-y: auto;
+}
+
+.stages-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+}
+
+@media (max-width: 620px) {
+    .stages-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.stage-card {
+    background: rgba(10, 18, 34, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.stage-card:hover:not(.locked) {
+    transform: translateY(-2px);
+    border-color: #00f0ff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+}
+
+.stage-card.locked {
+    opacity: 0.45;
+    border-color: rgba(148, 163, 184, 0.2);
+    cursor: not-allowed;
+}
+
+.stage-card.boss {
+    border-color: rgba(255, 0, 85, 0.55);
+}
+
+.stage-num {
+    font-size: 14px;
+    font-weight: 900;
+    color: #00f0ff;
+}
+
+.stage-card.boss .stage-num {
+    color: #ff4d88;
+}
+
+.stage-sub {
+    font-size: 9px;
+    color: #cbd5e1;
+    margin: 3px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stage-stars {
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.stage-clear-card {
+    max-width: 440px;
+    text-align: center;
+}
+
+.clear-stars-row {
+    font-size: 36px;
+    margin: 10px 0;
+    text-shadow: 0 0 18px rgba(255, 204, 0, 0.65);
+}
+
+.revive-btn {
+    background: linear-gradient(135deg, #00ff88, #00b8ff) !important;
+    color: #031018 !important;
+}

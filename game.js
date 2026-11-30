@@ -95,6 +95,37 @@ window.GameEngine = (function () {
     const stageBanner = document.getElementById("stageBanner");
     const bannerTitle = document.getElementById("bannerTitle");
 
+    // V3 DOM Elements (Campaign, Upgrades, Rewarded Ads)
+    const campaignBtn = document.getElementById("campaignBtn");
+    const campaignOverlay = document.getElementById("campaignOverlay");
+    const closeCampaignBtn = document.getElementById("closeCampaignBtn");
+    const stagesGrid = document.getElementById("stagesGrid");
+    const campaignStarsTotal = document.getElementById("campaignStarsTotal");
+    const stageClearScreen = document.getElementById("stageClearScreen");
+    const clearStageTitle = document.getElementById("clearStageTitle");
+    const clearStarsRow = document.getElementById("clearStarsRow");
+    const clearRewardText = document.getElementById("clearRewardText");
+    const nextStageBtn = document.getElementById("nextStageBtn");
+    const replayStageBtn = document.getElementById("replayStageBtn");
+    const stagesMenuBtn = document.getElementById("stagesMenuBtn");
+    const tabCraftsBtn = document.getElementById("tabCraftsBtn");
+    const tabUpgradesBtn = document.getElementById("tabUpgradesBtn");
+    const hangarCraftsPane = document.getElementById("hangarCraftsPane");
+    const hangarUpgradesPane = document.getElementById("hangarUpgradesPane");
+    const upgradesList = document.getElementById("upgradesList");
+    const hangarOrbBank = document.getElementById("hangarOrbBank");
+    const reviveAdBtn = document.getElementById("reviveAdBtn");
+    const doubleOrbsAdBtn = document.getElementById("doubleOrbsAdBtn");
+
+    // V3 Mode, Campaign & Upgrade State
+    let gameMode = "ENDLESS"; // ENDLESS | CAMPAIGN
+    let activeCampaignStage = null;
+    let revivedThisRun = false;
+    let doubledOrbsThisRun = false;
+    let bossSurgeTriggered = false;
+    let stageStars = {}; // { "1": 3, ... }
+    let upgrades = { magnet: 0, shield: 0, hyper: 0, chrono: 0 };
+
     // Core Game State
     let width = 0;
     let height = 0;
@@ -216,8 +247,44 @@ window.GameEngine = (function () {
     ];
     let currentSkinIndex = 0;
 
+    const UPGRADE_COSTS = [40, 90, 160, 260, 400];
+    const UPGRADE_DEFS = [
+        { id: "magnet", name: "🧲 ORB MAGNET", desc: "+28px Orb Pull Radius per level" },
+        { id: "shield", name: "🛡️ AEGIS SHIELD", desc: "+0.25s Hit Recovery (+1 Max Shield at Lv.3)" },
+        { id: "hyper", name: "⚡ HYPER CORE", desc: "+0.5s Hyperdrive & faster charge" },
+        { id: "chrono", name: "⏳ CHRONO CAPACITOR", desc: "+0.5s Slow-Mo (+1 Charge at Lv.2 & Lv.4)" }
+    ];
+
+    const CAMPAIGN_STAGES = [
+        { id: 1,  name: "NEON GATE",        targetDist: 3600,  speed: 5.0, themeIdx: 0, rewardOrbs: 35,  isBoss: false, waves: ["block", "partition", "boost_gate"] },
+        { id: 2,  name: "PULSE CORRIDOR",   targetDist: 4200,  speed: 5.4, themeIdx: 1, rewardOrbs: 40,  isBoss: false, waves: ["block", "partition", "diamond", "boost_gate"] },
+        { id: 3,  name: "SKYLINE RAILS",    targetDist: 4800,  speed: 5.8, themeIdx: 2, rewardOrbs: 45,  isBoss: false, waves: ["partition", "platform_run", "rail_gap", "boost_gate"] },
+        { id: 4,  name: "ZIGZAG MATRIX",    targetDist: 5400,  speed: 6.2, themeIdx: 3, rewardOrbs: 50,  isBoss: false, waves: ["dual_block", "zig_gauntlet", "diamond", "platform_run"] },
+        { id: 5,  name: "BOSS: DRONE LORD", targetDist: 6200,  speed: 6.6, themeIdx: 4, rewardOrbs: 90,  isBoss: true,  waves: ["drone", "partition", "zig_gauntlet", "boost_gate"] },
+        { id: 6,  name: "VOID BREACH",      targetDist: 6600,  speed: 7.0, themeIdx: 5, rewardOrbs: 60,  isBoss: false, waves: ["rail_gap", "platform_run", "drone", "diamond"] },
+        { id: 7,  name: "CRUSHER FOUNDRY",  targetDist: 7200,  speed: 7.4, themeIdx: 0, rewardOrbs: 65,  isBoss: false, waves: ["crusher", "partition", "stagger_mines", "boost_gate"] },
+        { id: 8,  name: "PINCER GAUNTLET",  targetDist: 7800,  speed: 7.8, themeIdx: 1, rewardOrbs: 70,  isBoss: false, waves: ["pincer", "dual_block", "drone", "platform_run"] },
+        { id: 9,  name: "HYPER TUNNEL",     targetDist: 8400,  speed: 8.2, themeIdx: 2, rewardOrbs: 80,  isBoss: false, waves: ["zig_gauntlet", "crusher", "rail_gap", "boost_gate"] },
+        { id: 10, name: "BOSS: TITAN CORE", targetDist: 9200,  speed: 8.6, themeIdx: 3, rewardOrbs: 130, isBoss: true,  waves: ["dual_crushers", "pincer", "drone", "stagger_mines"] },
+        { id: 11, name: "SWARM SECTOR",     targetDist: 9600,  speed: 9.0, themeIdx: 4, rewardOrbs: 90,  isBoss: false, waves: ["swarm_corridor", "drone", "platform_run", "boost_gate"] },
+        { id: 12, name: "LASER LABYRINTH",  targetDist: 10000, speed: 9.4, themeIdx: 5, rewardOrbs: 100, isBoss: false, waves: ["partition", "dual_crushers", "zig_gauntlet", "rail_gap"] },
+        { id: 13, name: "APEX OVERDRIVE",   targetDist: 10500, speed: 9.8, themeIdx: 0, rewardOrbs: 110, isBoss: false, waves: ["apex_gauntlet", "swarm_corridor", "pincer", "boost_gate"] },
+        { id: 14, name: "QUANTUM RIFT",     targetDist: 11000, speed: 10.2, themeIdx: 1, rewardOrbs: 125, isBoss: false, waves: ["apex_gauntlet", "dual_crushers", "rail_gap", "drone"] },
+        { id: 15, name: "OMEGA SINGULARITY",targetDist: 12000, speed: 10.8, themeIdx: 2, rewardOrbs: 250, isBoss: true,  waves: ["apex_gauntlet", "swarm_corridor", "dual_crushers", "pincer"] }
+    ];
+
     function getActivePerk() {
-        return SKINS[currentSkinIndex] || SKINS[0];
+        const base = SKINS[currentSkinIndex] || SKINS[0];
+        return {
+            ...base,
+            magnetRadius: base.magnetRadius + (upgrades.magnet || 0) * 28,
+            hyperDuration: base.hyperDuration + (upgrades.hyper || 0) * 0.5,
+            hyperPerOrb: base.hyperPerOrb + (upgrades.hyper || 0) * 1.2,
+            slowDuration: base.slowDuration + (upgrades.chrono || 0) * 0.5,
+            startChrono: base.startChrono + (upgrades.chrono >= 2 ? 1 : 0) + (upgrades.chrono >= 4 ? 1 : 0),
+            shieldRecovery: 1.45 + (upgrades.shield || 0) * 0.25,
+            maxLives: 3 + (upgrades.shield >= 3 ? 1 : 0)
+        };
     }
 
     function sdkGetItem(key) {
@@ -412,12 +479,27 @@ window.GameEngine = (function () {
             const savedMProg = parseInt(sdkGetItem("neon_mission_prog") || "0", 10);
             missionIndex = (Number.isFinite(savedMIdx) && savedMIdx >= 0) ? (savedMIdx % MISSIONS.length) : 0;
             missionProgress = (Number.isFinite(savedMProg) && savedMProg >= 0) ? savedMProg : 0;
+
+            const savedStars = JSON.parse(sdkGetItem("neon_stage_stars") || "{}");
+            if (savedStars && typeof savedStars === "object") stageStars = savedStars;
+
+            const savedUpgrades = JSON.parse(sdkGetItem("neon_upgrades") || "{}");
+            if (savedUpgrades && typeof savedUpgrades === "object") {
+                upgrades = {
+                    magnet: Math.min(5, Math.max(0, parseInt(savedUpgrades.magnet || 0, 10))),
+                    shield: Math.min(5, Math.max(0, parseInt(savedUpgrades.shield || 0, 10))),
+                    hyper:  Math.min(5, Math.max(0, parseInt(savedUpgrades.hyper  || 0, 10))),
+                    chrono: Math.min(5, Math.max(0, parseInt(savedUpgrades.chrono || 0, 10)))
+                };
+            }
         } catch (e) {
             totalOrbs = Math.max(0, totalOrbs || 0);
             unlockedTrails = ["theme"];
             activeTrailId = "theme";
             missionIndex = 0;
             missionProgress = 0;
+            stageStars = {};
+            upgrades = { magnet: 0, shield: 0, hyper: 0, chrono: 0 };
         }
         refreshHangarUI();
     }
@@ -427,16 +509,245 @@ window.GameEngine = (function () {
             sdkSetItem("neon_total_orbs", totalOrbs.toString());
             sdkSetItem("neon_unlocked_trails", JSON.stringify(unlockedTrails));
             sdkSetItem("neon_active_trail", activeTrailId);
+            sdkSetItem("neon_stage_stars", JSON.stringify(stageStars));
+            sdkSetItem("neon_upgrades", JSON.stringify(upgrades));
             if (window.YTPlayables && typeof window.YTPlayables.saveCloudData === "function") {
                 window.YTPlayables.saveCloudData({
                     highScore: Math.floor(highScore),
                     totalOrbs: totalOrbs,
                     unlockedTrails: unlockedTrails,
                     activeTrailId: activeTrailId,
-                    skinId: SKINS[currentSkinIndex].id
+                    skinId: SKINS[currentSkinIndex].id,
+                    stageStars: stageStars,
+                    upgrades: upgrades
                 });
             }
         } catch (e) {}
+    }
+
+    function renderUpgradesUI() {
+        if (hangarOrbBank) hangarOrbBank.innerText = totalOrbs.toLocaleString();
+        if (!upgradesList) return;
+        upgradesList.innerHTML = "";
+        UPGRADE_DEFS.forEach(def => {
+            const lvl = upgrades[def.id] || 0;
+            const maxed = lvl >= 5;
+            const cost = maxed ? 0 : UPGRADE_COSTS[lvl];
+            const row = document.createElement("div");
+            row.className = "upgrade-row";
+
+            let pipsHtml = "";
+            for (let p = 0; p < 5; p++) {
+                pipsHtml += `<span class="upgrade-pip ${p < lvl ? "filled" : ""}"></span>`;
+            }
+
+            row.innerHTML = `
+                <div class="upgrade-info">
+                    <div class="upgrade-title">${def.name} <span style="color:#00f0ff;">LV.${lvl}/5</span></div>
+                    <div class="upgrade-desc">${def.desc}</div>
+                    <div class="upgrade-pips">${pipsHtml}</div>
+                </div>
+                <button class="upgrade-buy-btn" ${maxed || totalOrbs < cost ? "disabled" : ""}>
+                    ${maxed ? "MAXED" : `${cost} ⚡`}
+                </button>
+            `;
+            const btn = row.querySelector(".upgrade-buy-btn");
+            if (btn && !maxed) {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    buyUpgrade(def.id);
+                });
+            }
+            upgradesList.appendChild(row);
+        });
+    }
+
+    function buyUpgrade(id) {
+        const lvl = upgrades[id] || 0;
+        if (lvl >= 5) return;
+        const cost = UPGRADE_COSTS[lvl];
+        if (totalOrbs < cost) {
+            window.SoundManager.playCrash();
+            return;
+        }
+        totalOrbs -= cost;
+        upgrades[id] = lvl + 1;
+        window.SoundManager.playLevelUp();
+        saveProgressionData();
+        refreshHangarUI();
+    }
+
+    function setHangarTab(tab) {
+        if (!hangarCraftsPane || !hangarUpgradesPane) return;
+        if (tab === "upgrades") {
+            hangarCraftsPane.classList.add("hidden");
+            hangarUpgradesPane.classList.remove("hidden");
+            if (tabCraftsBtn) tabCraftsBtn.classList.remove("active");
+            if (tabUpgradesBtn) tabUpgradesBtn.classList.add("active");
+            renderUpgradesUI();
+        } else {
+            hangarUpgradesPane.classList.add("hidden");
+            hangarCraftsPane.classList.remove("hidden");
+            if (tabUpgradesBtn) tabUpgradesBtn.classList.remove("active");
+            if (tabCraftsBtn) tabCraftsBtn.classList.add("active");
+        }
+    }
+
+    function isStageUnlocked(stageId) {
+        if (stageId === 1) return true;
+        return (stageStars[String(stageId - 1)] || 0) >= 1;
+    }
+
+    function renderCampaignStages() {
+        if (!stagesGrid) return;
+        stagesGrid.innerHTML = "";
+        let totalStars = 0;
+        CAMPAIGN_STAGES.forEach(st => {
+            const stars = stageStars[String(st.id)] || 0;
+            totalStars += stars;
+            const unlocked = isStageUnlocked(st.id);
+            const card = document.createElement("div");
+            card.className = `stage-card${unlocked ? "" : " locked"}${st.isBoss ? " boss" : ""}`;
+            const starStr = unlocked
+                ? ("⭐".repeat(stars) + "☆".repeat(3 - stars))
+                : "🔒";
+            card.innerHTML = `
+                <div class="stage-num">${st.isBoss ? "💀 " : ""}${String(st.id).padStart(2, "0")}</div>
+                <div class="stage-sub">${st.name}</div>
+                <div class="stage-stars">${starStr}</div>
+            `;
+            if (unlocked) {
+                card.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    startCampaignStage(st.id);
+                });
+            }
+            stagesGrid.appendChild(card);
+        });
+        if (campaignStarsTotal) campaignStarsTotal.innerText = `${totalStars} / ${CAMPAIGN_STAGES.length * 3}`;
+    }
+
+    function openCampaign() {
+        renderCampaignStages();
+        if (campaignOverlay) {
+            campaignOverlay.classList.remove("hidden");
+            campaignOverlay.classList.add("active");
+        }
+    }
+
+    function closeCampaign() {
+        if (campaignOverlay) {
+            campaignOverlay.classList.remove("active");
+            campaignOverlay.classList.add("hidden");
+        }
+    }
+
+    function startCampaignStage(stageId) {
+        const st = CAMPAIGN_STAGES.find(s => s.id === stageId) || CAMPAIGN_STAGES[0];
+        gameMode = "CAMPAIGN";
+        activeCampaignStage = st;
+        closeCampaign();
+        startGame();
+    }
+
+    function completeCampaignStage() {
+        if (state !== "PLAYING" || !activeCampaignStage) return;
+        state = "GAMEOVER";
+        isSlowMo = false;
+        isHyper = false;
+        timeScale = 1.0;
+        window.SoundManager.stopMusic();
+        window.SoundManager.playLevelUp();
+        if (window.CrazyGamesSDK && typeof window.CrazyGamesSDK.gameplayStop === "function") {
+            window.CrazyGamesSDK.gameplayStop();
+        }
+        if (window.CrazyGamesSDK && typeof window.CrazyGamesSDK.happytime === "function") {
+            window.CrazyGamesSDK.happytime();
+        }
+
+        const st = activeCampaignStage;
+        const maxL = getActivePerk().maxLives;
+        const stars = (lives >= maxL) ? 3 : (lives >= 2 ? 2 : 1);
+        const prevStars = stageStars[String(st.id)] || 0;
+        if (stars > prevStars) stageStars[String(st.id)] = stars;
+
+        const bonus = st.rewardOrbs + (stars * 15);
+        totalOrbs += runOrbsEarned + bonus;
+        if (score > highScore) highScore = score;
+        saveProgressionData();
+        refreshHangarUI();
+
+        if (clearStageTitle) clearStageTitle.innerText = `SECTOR ${String(st.id).padStart(2, "0")}: ${st.name}`;
+        if (clearStarsRow) clearStarsRow.innerText = "⭐".repeat(stars) + "☆".repeat(3 - stars);
+        if (clearRewardText) clearRewardText.innerText = `+${bonus} ⚡ SECTOR BONUS (+${runOrbsEarned} ⚡ COLLECTED)`;
+        if (nextStageBtn) {
+            const hasNext = st.id < CAMPAIGN_STAGES.length;
+            nextStageBtn.style.display = hasNext ? "" : "none";
+        }
+        if (stageClearScreen) {
+            stageClearScreen.classList.remove("hidden");
+            stageClearScreen.classList.add("active");
+        }
+    }
+
+    function revivePlayer() {
+        if (state !== "GAMEOVER" || revivedThisRun) return;
+        if (reviveAdBtn) reviveAdBtn.disabled = true;
+
+        const finishRevive = () => {
+            revivedThisRun = true;
+            lives = Math.min(getActivePerk().maxLives, 2);
+            invulnerableTimer = 2.6;
+            // Clear nearby obstacles so player never respawns into instant death
+            obstacles = obstacles.filter(o => o.x > player.x + 280 || o.x < player.x - 100);
+            railGaps = railGaps.filter(g => g.x > player.x + 260 || g.x < player.x - 100);
+            player.y = floorY - player.size / 2;
+            player.vy = 0;
+            player.gravityDir = 1;
+            player.isCeiling = false;
+            player.grounded = true;
+
+            if (gameOverScreen) {
+                gameOverScreen.classList.remove("active");
+                gameOverScreen.classList.add("hidden");
+            }
+            if (reviveAdBtn) reviveAdBtn.disabled = false;
+            updateLivesHUD();
+            startResumeCountdown();
+            pushFloatingText(player.x + 40, player.y - 30, "📺 REVIVED! KEEP GOING!", "#00ff88", 1.4, -1.2);
+        };
+
+        if (window.CrazyGamesSDK && typeof window.CrazyGamesSDK.requestRewardedAd === "function") {
+            window.CrazyGamesSDK.requestRewardedAd(finishRevive, () => {
+                if (reviveAdBtn) reviveAdBtn.disabled = false;
+            });
+        } else {
+            finishRevive();
+        }
+    }
+
+    function doubleOrbsReward() {
+        if (doubledOrbsThisRun || runOrbsEarned <= 0) return;
+        if (doubleOrbsAdBtn) doubleOrbsAdBtn.disabled = true;
+        const applyDouble = () => {
+            doubledOrbsThisRun = true;
+            totalOrbs += runOrbsEarned;
+            saveProgressionData();
+            refreshHangarUI();
+            if (finalStatsEl) {
+                finalStatsEl.innerText = `+${runOrbsEarned * 2} ⚡ (2X!) • ${runObstaclesSmashed} 💥 • ${runNearMisses} ✨`;
+            }
+            if (doubleOrbsAdBtn) doubleOrbsAdBtn.style.display = "none";
+            window.SoundManager.playLevelUp();
+        };
+        if (window.CrazyGamesSDK && typeof window.CrazyGamesSDK.requestRewardedAd === "function") {
+            window.CrazyGamesSDK.requestRewardedAd(applyDouble, () => {
+                if (doubleOrbsAdBtn) doubleOrbsAdBtn.disabled = false;
+            });
+        } else {
+            applyDouble();
+        }
     }
 
     function refreshHangarUI() {
@@ -444,8 +755,10 @@ window.GameEngine = (function () {
         if (startPilotRankEl) startPilotRankEl.innerText = rank.title;
         if (startBestScoreEl) startBestScoreEl.innerText = Math.floor(highScore).toLocaleString();
         if (startOrbBankEl) startOrbBankEl.innerText = totalOrbs.toLocaleString();
+        if (hangarOrbBank) hangarOrbBank.innerText = totalOrbs.toLocaleString();
         if (startMotivationEl) startMotivationEl.innerText = pickRandomLine(START_MOTIVATIONS);
         updateMissionUI();
+        renderUpgradesUI();
 
         const trail = TRAILS[browseTrailIndex];
         if (trailNameEl) trailNameEl.innerText = `TRAIL: ${trail.name}`;
@@ -654,7 +967,35 @@ window.GameEngine = (function () {
 
     let activeTheme = CORE_THEMES[0];
 
+    function triggerBossSurgeBanner(label) {
+        if (bossSurgeTriggered) return;
+        bossSurgeTriggered = true;
+        window.SoundManager.playLevelUp();
+        screenShake = 14;
+        if (bannerSubEl) bannerSubEl.innerText = "⚠ HIGH-THREAT SECTOR ⚠";
+        bannerTitle.innerText = label || "BOSS SURGE INCOMING!";
+        if (bannerRewardEl) bannerRewardEl.innerText = "🔥 SURVIVE THE FINAL GAUNTLET FOR BONUS ORBS!";
+        if (stageBannerTimer) clearTimeout(stageBannerTimer);
+        stageBanner.classList.remove("hidden");
+        stageBanner.style.animation = "none";
+        stageBanner.offsetHeight;
+        stageBanner.style.animation = "bannerPop 1.8s forwards ease-out";
+        stageBannerTimer = setTimeout(() => {
+            stageBanner.classList.add("hidden");
+            stageBannerTimer = null;
+        }, 1800);
+    }
+
     function updateThemeProgression() {
+        if (gameMode === "CAMPAIGN" && activeCampaignStage) {
+            const pct = Math.min(100, Math.floor((distanceTraveled / activeCampaignStage.targetDist) * 100));
+            stageNameEl.innerText = `SEC ${String(activeCampaignStage.id).padStart(2, "0")}: ${activeCampaignStage.name} (${pct}%)`;
+            if (activeCampaignStage.isBoss && pct >= 72 && !bossSurgeTriggered) {
+                triggerBossSurgeBanner(`💀 ${activeCampaignStage.name} SURGE!`);
+            }
+            return;
+        }
+
         const newLevel = getLevelForScore(score);
 
         if (newLevel !== currentLevel) {
@@ -1051,12 +1392,25 @@ window.GameEngine = (function () {
         feverEnergy = 0;
         isHyper = false;
         hyperTimer = 0;
-        currentLevel = 1;
-        activeTheme = CORE_THEMES[0];
-        gameSpeed = BASE_SPEED;
+        revivedThisRun = false;
+        doubledOrbsThisRun = false;
+        bossSurgeTriggered = false;
+
+        if (gameMode === "CAMPAIGN" && activeCampaignStage) {
+            currentLevel = activeCampaignStage.id;
+            activeTheme = CORE_THEMES[activeCampaignStage.themeIdx % CORE_THEMES.length];
+            gameSpeed = activeCampaignStage.speed;
+        } else {
+            gameMode = "ENDLESS";
+            activeCampaignStage = null;
+            currentLevel = 1;
+            activeTheme = CORE_THEMES[0];
+            gameSpeed = BASE_SPEED;
+        }
+
         distanceTraveled = 0;
         screenShake = 0;
-        lives = 3;
+        lives = activePerk.maxLives || 3;
         chronoCharges = activePerk.startChrono;
         isSlowMo = false;
         slowMoTimer = 0;
@@ -1071,8 +1425,20 @@ window.GameEngine = (function () {
         lastObstacleX = width - getWaveMinGap() + 140;
         lastFrameTime = performance.now();
 
-        stageNameEl.innerText = `LVL 1: ${activeTheme.name} (0-10,000)`;
+        if (gameMode === "CAMPAIGN" && activeCampaignStage) {
+            stageNameEl.innerText = `SEC ${String(activeCampaignStage.id).padStart(2, "0")}: ${activeCampaignStage.name} (0%)`;
+        } else {
+            stageNameEl.innerText = `LVL 1: ${activeTheme.name} (0-10,000)`;
+        }
         stageBanner.classList.add("hidden");
+        if (campaignOverlay) {
+            campaignOverlay.classList.remove("active");
+            campaignOverlay.classList.add("hidden");
+        }
+        if (stageClearScreen) {
+            stageClearScreen.classList.remove("active");
+            stageClearScreen.classList.add("hidden");
+        }
 
         obstacles = [];
         collectibles = [];
@@ -1155,7 +1521,7 @@ window.GameEngine = (function () {
 
         lives--;
         screenShake = 16;
-        invulnerableTimer = 1.45; // 1.45 seconds recovery shield
+        invulnerableTimer = getActivePerk().shieldRecovery || 1.45;
         impactRing = { x: player.x, y: player.y, radius: 12, life: 1.0 };
         updateLivesHUD();
 
@@ -1270,6 +1636,15 @@ window.GameEngine = (function () {
             }
         }
 
+        if (reviveAdBtn) {
+            reviveAdBtn.style.display = revivedThisRun ? "none" : "";
+            reviveAdBtn.disabled = false;
+        }
+        if (doubleOrbsAdBtn) {
+            doubleOrbsAdBtn.style.display = (!doubledOrbsThisRun && runOrbsEarned > 0) ? "" : "none";
+            doubleOrbsAdBtn.disabled = false;
+        }
+
         if (gameOverDelayTimer) clearTimeout(gameOverDelayTimer);
         gameOverDelayTimer = setTimeout(() => {
             if (state === "GAMEOVER") {
@@ -1362,7 +1737,9 @@ window.GameEngine = (function () {
 
         // Clean Level-by-Level Obstacle & Track Feature Unlocks
         let options;
-        if (currentLevel === 1) {
+        if (gameMode === "CAMPAIGN" && activeCampaignStage && Array.isArray(activeCampaignStage.waves)) {
+            options = activeCampaignStage.waves;
+        } else if (currentLevel === 1) {
             options = ["block", "partition", "diamond", "platform_run", "rail_gap", "boost_gate"];
         } else if (currentLevel === 2) {
             options = ["block", "partition", "diamond", "dual_block", "zig_gauntlet", "platform_run", "rail_gap", "boost_gate"];
@@ -1919,8 +2296,13 @@ window.GameEngine = (function () {
             if (sl.x + sl.len < 0) sl.x = width + sl.len;
         }
 
-        // Update 10,000-Point Level Progression
+        // Update 10,000-Point Level Progression (or Campaign Stage Completion)
         updateThemeProgression();
+
+        if (gameMode === "CAMPAIGN" && activeCampaignStage && distanceTraveled >= activeCampaignStage.targetDist) {
+            completeCampaignStage();
+            return;
+        }
 
         if (invulnerableTimer > 0) {
             invulnerableTimer = Math.max(0, invulnerableTimer - dtSec);
@@ -3429,8 +3811,77 @@ window.GameEngine = (function () {
 
             playBtn.addEventListener("click", () => {
                 window.SoundManager.playMenuClick();
+                gameMode = "ENDLESS";
+                activeCampaignStage = null;
                 startGame();
             });
+            if (campaignBtn) {
+                campaignBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    openCampaign();
+                });
+            }
+            if (closeCampaignBtn) {
+                closeCampaignBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    closeCampaign();
+                });
+            }
+            if (tabCraftsBtn) {
+                tabCraftsBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    setHangarTab("crafts");
+                });
+            }
+            if (tabUpgradesBtn) {
+                tabUpgradesBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    setHangarTab("upgrades");
+                });
+            }
+            if (nextStageBtn) {
+                nextStageBtn.addEventListener("click", () => {
+                    window.SoundManager.playMenuClick();
+                    if (activeCampaignStage && activeCampaignStage.id < CAMPAIGN_STAGES.length) {
+                        startCampaignStage(activeCampaignStage.id + 1);
+                    }
+                });
+            }
+            if (replayStageBtn) {
+                replayStageBtn.addEventListener("click", () => {
+                    window.SoundManager.playMenuClick();
+                    if (activeCampaignStage) startCampaignStage(activeCampaignStage.id);
+                });
+            }
+            if (stagesMenuBtn) {
+                stagesMenuBtn.addEventListener("click", () => {
+                    window.SoundManager.playMenuClick();
+                    if (stageClearScreen) {
+                        stageClearScreen.classList.remove("active");
+                        stageClearScreen.classList.add("hidden");
+                    }
+                    returnToHangar();
+                    openCampaign();
+                });
+            }
+            if (reviveAdBtn) {
+                reviveAdBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    revivePlayer();
+                });
+            }
+            if (doubleOrbsAdBtn) {
+                doubleOrbsAdBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.SoundManager.playMenuClick();
+                    doubleOrbsReward();
+                });
+            }
             retryBtn.addEventListener("click", () => {
                 window.SoundManager.playMenuClick();
                 startGame();

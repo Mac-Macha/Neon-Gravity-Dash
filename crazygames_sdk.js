@@ -197,6 +197,39 @@
                     window.CrazyGames.SDK.game.happytime();
                 } catch (e) {}
             }
+        },
+
+        requestRewardedAd: function (onSuccess, onFailure) {
+            if (sdkActive && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
+                try {
+                    if (window.SoundManager && typeof window.SoundManager.setPlatformMuted === "function") {
+                        window.SoundManager.setPlatformMuted(true);
+                    }
+                    window.CrazyGames.SDK.ad.requestAd("rewarded", {
+                        adStarted: function () {},
+                        adFinished: function () {
+                            if (window.SoundManager && typeof window.SoundManager.setPlatformMuted === "function") {
+                                window.SoundManager.setPlatformMuted(platformMuted);
+                            }
+                            if (typeof onSuccess === "function") onSuccess();
+                        },
+                        adError: function (err) {
+                            console.warn("[CrazyGamesSDK] Rewarded ad error:", err);
+                            if (window.SoundManager && typeof window.SoundManager.setPlatformMuted === "function") {
+                                window.SoundManager.setPlatformMuted(platformMuted);
+                            }
+                            if (typeof onFailure === "function") onFailure(err);
+                        }
+                    });
+                    return;
+                } catch (e) {
+                    console.warn("[CrazyGamesSDK] requestRewardedAd exception:", e);
+                }
+            }
+            // Fallback outside CrazyGames (local / itch.io / Vercel): grant reward smoothly
+            setTimeout(function () {
+                if (typeof onSuccess === "function") onSuccess();
+            }, 350);
         }
     };
 
