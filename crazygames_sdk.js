@@ -202,11 +202,13 @@
         requestRewardedAd: function (onSuccess, onFailure) {
             if (sdkActive && window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad) {
                 try {
-                    if (window.SoundManager && typeof window.SoundManager.setPlatformMuted === "function") {
-                        window.SoundManager.setPlatformMuted(true);
-                    }
                     window.CrazyGames.SDK.ad.requestAd("rewarded", {
-                        adStarted: function () {},
+                        adStarted: function () {
+                            // Mute strictly when ad actually starts playing (per CrazyGames docs)
+                            if (window.SoundManager && typeof window.SoundManager.setPlatformMuted === "function") {
+                                window.SoundManager.setPlatformMuted(true);
+                            }
+                        },
                         adFinished: function () {
                             if (window.SoundManager && typeof window.SoundManager.setPlatformMuted === "function") {
                                 window.SoundManager.setPlatformMuted(platformMuted);
